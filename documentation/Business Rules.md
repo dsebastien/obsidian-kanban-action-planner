@@ -975,7 +975,12 @@ When a new business rule is mentioned:
       held across the whole flow (opening the note can outlast Templater's 300 ms check) and
       released shortly after, since Templater clears it while that check is still pending.
       With no template configured, the template Templater's own folder/file rules resolve is
-      applied — the user's templates keep working.
+      applied — the user's templates keep working. Both Templater settings shapes are read
+      (`templaterCreationMatching`, issue #238): data version 1 (`trigger_on_file_creation`,
+      `enable_folder_templates`, `enable_file_templates` in the plugin settings; folder rules
+      before file rules) and data version 2, Templater 2.27+ (the trigger switch in local
+      storage `templater-local-settings`, one `trigger_on_file_creation_mode`: `folder` or
+      `regex`, `none` applies nothing). The folder lookup passes the `md` extension.
     - **The note is opened BEFORE templating** when "open after creating" is on (a new tab,
       never the board's leaf): Templater only resolves `tp.file.cursor()` in the ACTIVE
       editor. When it is off, residual cursor markers are stripped instead.

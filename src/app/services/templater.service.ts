@@ -29,20 +29,77 @@ import { log } from '../../utils/log'
 /** The Templater members this plugin touches; all optional by design. */
 interface TemplaterApiLike {
     write_template_to_file?: (template: TFile, file: TFile) => Promise<void>
-    get_new_file_template_for_folder?: (folder: TFolder) => string | undefined
+    /** Since Templater 2.27 the second argument filters templates by extension. */
+    get_new_file_template_for_folder?: (folder: TFolder, extension?: string) => string | undefined
     files_with_pending_templates?: Set<string>
     start_templater_task?: (path: string) => void
     end_templater_task?: (path: string) => Promise<void>
 }
 
-interface TemplaterSettingsLike {
+/**
+ * Templater's settings, in both shapes it has used. Data version 1 (before
+ * Templater 2.27) keeps `trigger_on_file_creation` here, with one switch per
+ * matching kind. Data version 2 (2.27 and later) moves the trigger switch to
+ * per-device local storage ({@link TEMPLATER_LOCAL_SETTINGS_KEY}) and replaces
+ * the two switches with one `trigger_on_file_creation_mode` (issue #238).
+ */
+export interface TemplaterSettingsLike {
     trigger_on_file_creation?: boolean
+    trigger_on_file_creation_mode?: string
     templates_folder?: string
     enable_folder_templates?: boolean
     enable_file_templates?: boolean
     /** Matched against the file PATH, exactly like Templater does. */
     file_templates?: Array<{ regex?: string; template?: string }>
     ignore_folders_on_creation?: Array<{ folder?: string }>
+}
+
+/** Where Templater 2.27+ keeps its per-device switches (`app.loadLocalStorage`). */
+export const TEMPLATER_LOCAL_SETTINGS_KEY = 'templater-local-settings'
+
+/** Which template matching Templater runs when a note is created. */
+export interface TemplaterCreationMatching {
+    folder: boolean
+    regex: boolean
+}
+
+/**
+ * The matching Templater's "trigger on new file creation" runs, from either
+ * settings shape, or `null` when the trigger is off. Pure, for the specs.
+ *
+ * - Data version 2 (a string `trigger_on_file_creation_mode`): the trigger
+ *   switch comes from the local settings, and the mode picks ONE kind.
+ * - Data version 1: the trigger switch and both kind switches are settings;
+ *   folder templates are tried before file regex templates.
+ */
+export function templaterCreationMatching(
+    settings: TemplaterSettingsLike | undefined,
+    local: { trigger_on_file_creation?: unknown } | null | undefined
+): TemplaterCreationMatching | null {
+    if (!settings) return null
+    const mode = settings.trigger_on_file_creation_mode
+    if (typeof mode === 'string') {
+        if (local?.trigger_on_file_creation !== true) return null
+        if (mode === 'folder') return { folder: true, regex: false }
+        if (mode === 'regex') return { folder: false, regex: true }
+        return null
+    }
+    if (settings.trigger_on_file_creation !== true) return null
+    return {
+        folder: settings.enable_folder_templates === true,
+        regex: settings.enable_file_templates === true
+    }
+}
+
+/** Templater 2.27+ local settings, or null when unreadable or absent. */
+function templaterLocalSettings(app: App): { trigger_on_file_creation?: unknown } | null {
+    try {
+        const value: unknown = app.loadLocalStorage(TEMPLATER_LOCAL_SETTINGS_KEY)
+        return typeof value === 'object' && value !== null ? value : null
+    } catch (error: unknown) {
+        log('Could not read the Templater local settings.', 'warn', error)
+        return null
+    }
 }
 
 interface TemplaterPluginLike {
@@ -104,7 +161,9 @@ export function autoTemplatePathFor(app: App, path: string): string | null {
     const plugin = getTemplaterPlugin(app)
     const settings = plugin?.settings
     const api = plugin?.templater
-    if (!settings?.trigger_on_file_creation || !api) return null
+    if (!settings || !api) return null
+    const matching = templaterCreationMatching(settings, templaterLocalSettings(app))
+    if (!matching) return null
 
     // NOTE: the two guards below intentionally reproduce Templater's own checks
     // verbatim — including its loose `includes` test for the templates folder,
@@ -124,16 +183,16 @@ export function autoTemplatePathFor(app: App, path: string): string | null {
     }
 
     try {
-        if (settings.enable_folder_templates && api.get_new_file_template_for_folder) {
+        if (matching.folder && api.get_new_file_template_for_folder) {
             const parentPath = normalized.slice(0, normalized.lastIndexOf('/'))
             const parent = parentPath.length > 0 ? app.vault.getFolderByPath(parentPath) : null
             const folder = parent ?? app.vault.getRoot()
             if (folder instanceof TFolder) {
-                const template = api.get_new_file_template_for_folder(folder)
+                const template = api.get_new_file_template_for_folder(folder, 'md')
                 if (template) return template
             }
         }
-        if (settings.enable_file_templates) {
+        if (matching.regex) {
             // Templater's own rule: the FIRST file-template whose regex matches the
             // path wins. Evaluated here rather than through
             // `get_new_file_template_for_file`, which needs a real `TFile` that does

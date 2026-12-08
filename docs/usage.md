@@ -318,7 +318,9 @@ present in the name you typed is not added twice, so typing `Ship it (Task)` sta
 - Templater's own **"Trigger Templater on new file creation"** does not fire a second time: the
   plugin claims the file, so the template is applied exactly once and the plugin waits for it.
 - If the note type has **no template**, the template your Templater folder / file rules would
-  have applied is used instead.
+  have applied is used instead. This follows Templater's **Trigger Templater on new file
+  creation** switch on this device and its **Template matching mode** (folder templates or
+  file regex templates), in Templater 2.27 and in older versions.
 - With **Open the note after creating it** on (the default), the note opens in a new tab
   _before_ the template runs, so `tp.file.cursor()` puts your cursor where the template says.
   With it off you stay on the board, the new card is focused, and any leftover cursor marker is
