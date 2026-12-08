@@ -60,6 +60,12 @@ updates:
           - dependency-name: '@types/node'
             update-types:
                 - version-update:semver-major
+          # The obsidian typings follow Obsidian's releases, early access ones
+          # included (1.16.0 typings came out while 1.15.1 was the latest public
+          # app, and they deprecate APIs the public app still needs). The rule
+          # in AGENTS.md pins them to the latest PUBLIC release, so they are
+          # updated by hand once a release is public.
+          - dependency-name: 'obsidian'
 
     # Keeps the action pins in .github/workflows current. Nothing else watches
     # these: they are outside every package manifest in the repo.
