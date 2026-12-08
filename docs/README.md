@@ -20,7 +20,8 @@ straight back into your notes.
 - **Embed a board in any note.** `![[Tasks.base#Kanban]]` renders the view inside a markdown
   note, sized to its content up to a scrollable height cap. The alias overrides mode, height, and
   filter for that one embed (`|mode=wbs height=400 filter=status:active`) without touching the
-  saved view. Add `columns=` and `lanes=` to narrow an embed to some columns or swimlanes. Embeds
+  saved view. Add `columns=` and `lanes=` to narrow an embed to some columns or swimlanes, and
+  `minimized=true` to fold it to one line of column counts that opens on a click. Embeds
   work in Canvas cards too. In a filter, `this` means the note the embed is in, so `parent:this`
   in a project note shows that project's tasks and keeps working after you rename the note. It
   works with every relationship and link property (`child:this`, `project:this`), and new cards

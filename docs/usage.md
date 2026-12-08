@@ -58,6 +58,18 @@ single project with a `filter=parent:…` override:
 - `height=`: the embed's height cap in pixels (kept between 200 and 2000). The embed still
   shrinks below it when the content is smaller. Ignored inside a Canvas, where the canvas
   card's own size controls the board (see below).
+- `minimized=true`: the embed opens folded to one line that names each column with its card
+  count, for example `This Week 24  In Progress 12  Done 6`. Select the line (or focus it
+  and press Enter) to open the board in place, and select it again to fold it. The embed
+  draws no cards while it is folded, so a daily note with several boards opens fast. Every
+  new render of the note starts folded again: nothing is saved. With `columns=`, the line
+  also shows the named columns that are empty; without it, only the columns that have
+  cards. Works in every mode. `minimized=false` (or no key) keeps the board open.
+
+  ```
+  ![[Actions.base#Kanban: Tasks|mode=kanban minimized=true height=800 columns=="This Week","In Progress","Done"]]
+  ```
+
 - `context=`: pin the embed to one or more [contexts](#contexts-work-home-) (comma-separated,
   no spaces), e.g. `context=@work` or `context=@work,@home`. Put it **before** `filter=` (which
   swallows the rest of the alias).

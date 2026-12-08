@@ -12,7 +12,7 @@
  * Grammar: whitespace-separated `key=value` tokens; a double-quoted run
  * inside a value keeps its spaces (`columns="10 TODO"`). Recognized keys
  * (case-insensitive): `mode`, `height`, `context`, `columns`, `lanes`,
- * `filter`. `filter=` consumes the REMAINDER of the alias verbatim — the
+ * `minimized`, `filter`. `filter=` consumes the REMAINDER of the alias verbatim — the
  * filter language itself contains spaces/colons/quotes. Note it uses `|`
  * as OR, which a wikilink alias cannot carry — write `OR` in embeds.
  * `context=` takes a single comma-separated list of context values (no
@@ -80,6 +80,11 @@ export interface EmbedParams {
      * substring or — with the `=` prefix — as a whole name.
      */
     lanes: NameMatcher[]
+    /**
+     * Start the embed folded to a one-line summary bar (column names and card
+     * counts); the reader expands it in place. Never persisted (rule 42).
+     */
+    minimized: boolean
     /** Initial filter query, or null (fall back to the saved query). */
     filter: string | null
 }
@@ -96,6 +101,14 @@ function parseHeight(value: string): number | null {
     const px = Number.parseInt(digits, 10)
     if (!Number.isFinite(px) || px <= 0) return null
     return Math.min(EMBED_MAX_HEIGHT_PX, Math.max(EMBED_MIN_HEIGHT_PX, px))
+}
+
+/** `minimized=` value: true/yes/on/1 or false/no/off/0; anything else is ignored. */
+function parseBoolean(value: string): boolean | null {
+    const raw = value.replace(/"/g, '').trim().toLowerCase()
+    if (['true', 'yes', 'on', '1'].includes(raw)) return true
+    if (['false', 'no', 'off', '0'].includes(raw)) return false
+    return null
 }
 
 /** One alias token: its text and its start offset in the alias. */
@@ -185,6 +198,7 @@ export function parseEmbedParams(alias: string): EmbedParams {
         contexts: [],
         columns: [],
         lanes: [],
+        minimized: false,
         filter: null
     }
     for (const { text: token, index } of tokenizeAlias(alias)) {
@@ -225,6 +239,9 @@ export function parseEmbedParams(alias: string): EmbedParams {
             // Comma-separated swimlane names (issue #131), same list syntax.
             const values = parseNameList(value)
             if (values.length > 0) params.lanes = values
+        } else if (key === 'minimized' || key === 'minimised' || key === 'collapsed') {
+            const flag = parseBoolean(value)
+            if (flag !== null) params.minimized = flag
         }
     }
     return params

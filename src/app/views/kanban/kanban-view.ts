@@ -7,9 +7,11 @@ import {
     Notice,
     parseYaml,
     Scope,
+    setIcon,
     TFile
 } from 'obsidian'
 import { offsetTopWithin } from '../../utils/offset-top'
+import { summarizeBoard } from '../../domain/embed-summary'
 import type {
     BasesEntry,
     BasesPropertyId,
@@ -742,6 +744,11 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
     // (embedChecked).
     private embedParams: EmbedParams | null = null
     private embedChecked = false
+    // `minimized=true` embeds: the summary bar (null when the param is off) and
+    // whether the reader expanded the board in place. Ephemeral like every
+    // embed override: each render of the host note starts minimized again.
+    private embedBarEl: HTMLElement | null = null
+    private embedExpanded = false
     // Re-applies alias overrides when the embed line is edited in the note
     // (Obsidian reuses the wrapper and only rewrites its `alt` attribute).
     private embedAltObserver: MutationObserver | null = null
@@ -1322,6 +1329,7 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
         this.toolbarRightEl = null
         this.filterEmptyEl = null
         this.selectionBarEl = null
+        this.embedBarEl = null
         this.boardEl = null
     }
 
@@ -1862,11 +1870,87 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
             } else {
                 rootEl.style.removeProperty('--kap-embed-height')
             }
+            this.syncEmbedBar(rootEl, params.minimized)
         }
         // Re-seed the filter through the embed-aware loader (a first rebuild
         // on a detached root may already have loaded the persisted query; an
         // edited `filter=` must replace whatever was typed since).
         this.filterInitialized = false
+    }
+
+    /**
+     * Create or drop the summary bar of a `minimized=true` embed. Applying the
+     * params (first detection, or an edit of the embed line) starts the embed
+     * minimized again; without the param the bar and the class go away.
+     */
+    private syncEmbedBar(rootEl: HTMLElement, minimized: boolean): void {
+        if (!minimized) {
+            this.embedBarEl?.remove()
+            this.embedBarEl = null
+            this.embedExpanded = false
+            rootEl.removeClass('kap-embed-minimized')
+            return
+        }
+        this.embedExpanded = false
+        if (!this.embedBarEl) {
+            const bar = createDiv({ cls: 'kap-embed-bar' })
+            bar.setAttribute('role', 'button')
+            bar.setAttribute('tabindex', '0')
+            rootEl.prepend(bar)
+            this.registerDomEvent(bar, 'click', () => this.toggleEmbedExpanded())
+            this.registerDomEvent(bar, 'keydown', (evt: KeyboardEvent) => {
+                if (evt.key !== 'Enter' && evt.key !== ' ') return
+                evt.preventDefault()
+                this.toggleEmbedExpanded()
+            })
+            this.embedBarEl = bar
+        }
+        this.updateEmbedBarState()
+    }
+
+    /** Whether the board is folded behind the summary bar right now. */
+    private embedMinimized(): boolean {
+        return this.embedBarEl !== null && !this.embedExpanded
+    }
+
+    private toggleEmbedExpanded(): void {
+        this.embedExpanded = !this.embedExpanded
+        this.updateEmbedBarState()
+        // The folded passes skipped the DOM render: draw the board now.
+        this.lastRenderSignature = null
+        this.lastHeightsSignature = null
+        this.applyFilterAndRender()
+    }
+
+    private updateEmbedBarState(): void {
+        const bar = this.embedBarEl
+        if (!bar) return
+        const minimized = !this.embedExpanded
+        this.rootEl?.toggleClass('kap-embed-minimized', minimized)
+        bar.setAttribute('aria-expanded', String(!minimized))
+        bar.setAttribute('aria-label', minimized ? 'Expand the board' : 'Minimize the board')
+    }
+
+    /** Redraw the bar: a chevron, then each visible column with its card count. */
+    private renderEmbedBar(cards: ReadonlyArray<KanbanCard>): void {
+        const bar = this.embedBarEl
+        if (!bar) return
+        const restricted = (this.embedParams?.columns.length ?? 0) > 0
+        const summary = summarizeBoard(this.buildVisibleBoard(cards), restricted)
+        bar.empty()
+        setIcon(
+            bar.createSpan({ cls: 'kap-embed-bar-icon' }),
+            this.embedExpanded ? 'chevron-down' : 'chevron-right'
+        )
+        if (summary.columns.length === 0) {
+            bar.createSpan({ cls: 'kap-embed-bar-empty', text: 'No cards' })
+            return
+        }
+        for (const { label, count } of summary.columns) {
+            const item = bar.createSpan({ cls: 'kap-embed-bar-item' })
+            item.createSpan({ cls: 'kap-embed-bar-label', text: label })
+            item.createSpan({ cls: 'kap-embed-bar-count', text: String(count) })
+        }
     }
 
     /**
@@ -1938,6 +2022,18 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
         // once (e.g. a view whose .base opens straight into WBS).
         this.columns = columnsFromValues(this.resolveColumnValues(), this.noteType, true)
 
+        // `minimized=true` embed: the bar shows the counts; while folded, no
+        // mode renders (the board host is hidden), and the next unfolded pass
+        // must render and measure from scratch.
+        if (this.embedBarEl) {
+            this.renderEmbedBar(cards)
+            if (this.embedMinimized()) {
+                this.lastRenderSignature = null
+                this.lastHeightsSignature = null
+                return
+            }
+        }
+
         // Any non-board pass blinds the equalize gate: while the board DOM is
         // unmounted, widths/styles can change without a board measurement
         // (resize, chip-style settings), so the next board pass must always
@@ -2008,6 +2104,22 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
             return
         }
 
+        const board = this.buildVisibleBoard(cards)
+        this.board = board
+        // Before the gate below: the render signature hashes these labels, so
+        // editing an aggregated property re-renders even though nothing in the
+        // card signatures changed (issue #23).
+        this.aggregateLabels = this.computeColumnAggregates(board)
+        this.archivableColumns = this.computeArchivableColumns(board)
+        this.renderBoardPass(board, cards)
+    }
+
+    /**
+     * The board as this view shows it: lanes and columns bucketed, empty
+     * columns dropped unless shown, and the embed's `columns=`/`lanes=`
+     * restrictions applied. Pure model work, no DOM.
+     */
+    private buildVisibleBoard(cards: ReadonlyArray<KanbanCard>): Board<KanbanCard> {
         // Per-lane column sets (mixed boards): each note-type lane carries its
         // own type's vocabulary/colors/WIP limits. Lane ids are the type NAMES
         // (see computeLaneValues); the Ungrouped lane falls back to the board set.
@@ -2052,12 +2164,12 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
         if (embedLanes.length > 0) {
             board = restrictBoardLanes(board, embedLanes)
         }
-        this.board = board
-        // Before the gate below: the render signature hashes these labels, so
-        // editing an aggregated property re-renders even though nothing in the
-        // card signatures changed (issue #23).
-        this.aggregateLabels = this.computeColumnAggregates(board)
-        this.archivableColumns = this.computeArchivableColumns(board)
+        return board
+    }
+
+    /** The board-mode DOM pass of {@link applyFilterAndRenderInner}. */
+    private renderBoardPass(board: Board<KanbanCard>, cards: KanbanCard[]): void {
+        if (!this.boardEl) return
         // Column triage covers the board with an OPAQUE full-pane overlay, so
         // the DOM pass below — patchBoard and its forced full-board reflows
         // (equalize, anchors, refocus) — would be invisible work on every

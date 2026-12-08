@@ -17,6 +17,7 @@ const NONE: EmbedParams = {
     contexts: [],
     columns: [],
     lanes: [],
+    minimized: false,
     filter: null
 }
 
@@ -92,6 +93,7 @@ describe('parseEmbedParams', () => {
             contexts: [],
             columns: [],
             lanes: [],
+            minimized: false,
             filter: 'due:<week parent:="My Project"'
         })
     })
@@ -109,6 +111,7 @@ describe('parseEmbedParams', () => {
             contexts: ['@work'],
             columns: [],
             lanes: [],
+            minimized: false,
             filter: 'status:doing'
         })
     })
@@ -166,6 +169,7 @@ describe('parseEmbedParams', () => {
             contexts: [],
             columns: sub('doing'),
             lanes: sub('work'),
+            minimized: false,
             filter: null
         })
     })
@@ -177,6 +181,7 @@ describe('parseEmbedParams', () => {
             contexts: [],
             columns: sub('10 TODO'),
             lanes: [],
+            minimized: false,
             filter: 'tag:urgent'
         })
         expect(parseEmbedParams('filter=tag:urgent columns=todo').columns).toEqual([])
@@ -202,6 +207,7 @@ describe('parseEmbedParams', () => {
             contexts: ['@work'],
             columns: [],
             lanes: [],
+            minimized: false,
             filter: 'status:doing'
         })
     })
@@ -213,6 +219,7 @@ describe('parseEmbedParams', () => {
             contexts: [],
             columns: [],
             lanes: [],
+            minimized: false,
             filter: null
         })
     })
@@ -224,6 +231,7 @@ describe('parseEmbedParams', () => {
             contexts: [],
             columns: [],
             lanes: [],
+            minimized: false,
             filter: null
         })
         expect(parseEmbedParams('\tfilter=  title:foo  ').filter).toBe('title:foo') // outer trim only
@@ -236,5 +244,32 @@ describe('modeEnabled (issue #172, phase G)', () => {
         expect(modeEnabled('triage', ['triage'])).toBe(false)
         expect(modeEnabled('week', ['triage'])).toBe(true)
         expect(modeEnabled('week', [])).toBe(true)
+    })
+})
+
+describe('parseEmbedParams minimized=', () => {
+    it('parses minimized= as a boolean flag', () => {
+        expect(parseEmbedParams('minimized=true').minimized).toBe(true)
+        expect(parseEmbedParams('minimized=YES').minimized).toBe(true)
+        expect(parseEmbedParams('minimized=1').minimized).toBe(true)
+        expect(parseEmbedParams('minimised=on').minimized).toBe(true)
+        expect(parseEmbedParams('collapsed=true').minimized).toBe(true)
+        expect(parseEmbedParams('minimized=false').minimized).toBe(false)
+        expect(parseEmbedParams('minimized=maybe').minimized).toBe(false)
+        expect(parseEmbedParams('minimized=true minimized=no').minimized).toBe(false)
+    })
+
+    it('combines minimized= with the other keys and keeps filter= last', () => {
+        const p = parseEmbedParams(
+            'mode=kanban minimized=true height=800 columns=="This Week","In Progress","Done" filter=is:open'
+        )
+        expect(p.mode).toBe('board')
+        expect(p.minimized).toBe(true)
+        expect(p.heightPx).toBe(800)
+        // Only the first item carries the `=` prefix: the others match as substrings.
+        expect(p.columns).toEqual([...exact('This Week'), ...sub('In Progress', 'Done')])
+        expect(p.filter).toBe('is:open')
+        // After filter= it is query text, not a flag.
+        expect(parseEmbedParams('filter=foo minimized=true').minimized).toBe(false)
     })
 })

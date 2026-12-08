@@ -221,6 +221,40 @@
         max-height: var(--kap-embed-height, 30rem);
     }
 
+    /* `minimized=true` embed: a one-line bar (chevron + column counts) above
+       the view. Folded, the bar is the only visible child of the root. */
+    .kap-root .kap-embed-bar {
+        @apply flex flex-none flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 cursor-pointer select-none;
+        border: 1px solid var(--background-modifier-border);
+        border-radius: var(--radius-s, 6px);
+        background: var(--background-secondary);
+        color: var(--text-muted);
+        font-size: var(--font-ui-small);
+    }
+
+    .kap-root .kap-embed-bar:hover,
+    .kap-root .kap-embed-bar:focus-visible {
+        color: var(--text-normal);
+        border-color: var(--interactive-accent);
+    }
+
+    .kap-root .kap-embed-bar-icon {
+        @apply inline-flex items-center;
+    }
+
+    .kap-root .kap-embed-bar-item {
+        @apply inline-flex items-center gap-1.5;
+    }
+
+    .kap-root .kap-embed-bar-label {
+        color: var(--text-normal);
+        font-weight: var(--font-semibold, 600);
+    }
+
+    .kap-root.kap-embed-minimized > :not(.kap-embed-bar) {
+        display: none;
+    }
+
     /* Right-side toolbar actions: swimlane up/down nav + configure gear. */
     .kap-root .kap-toolbar-actions {
         @apply inline-flex items-center gap-1;

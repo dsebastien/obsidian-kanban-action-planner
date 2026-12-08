@@ -61,7 +61,10 @@ The core is a custom Obsidian **Bases view** (Obsidian ≥ 1.12.0 API):
   the space they need, like native Bases table embeds. The root's content-based height makes the
   inner percentage chains indefinite, so at the cap the `.kap-board-host` (given
   `flex-basis: auto; overflow-y: auto` in embeds) scrolls as one unit rather than per column
-  (this also stopped the ResizeObserver loop spam).
+  (this also stopped the ResizeObserver loop spam). `minimized=true` prepends a
+  `.kap-embed-bar` (column counts from `domain/embed-summary.ts`) and adds
+  `kap-embed-minimized`, which hides the other children; `applyFilterAndRenderInner` returns
+  right after the bar while folded, so no mode renders until the reader unfolds it.
 - **Canvas embeds (issue #154).** Same embed pipeline inside an Obsidian Canvas node, two
   deltas: (1) every drag controller claims its gesture via `ui/pointer-claim.ts`
   (`claimPointerDrag` = `stopPropagation` only) so Canvas's node-drag never hijacks a card

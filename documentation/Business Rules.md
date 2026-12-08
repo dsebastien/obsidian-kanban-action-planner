@@ -905,6 +905,17 @@ When a new business rule is mentioned:
     spam); `height=` sets the custom property inline. Frontmatter writes from an embed
     (status drops, scheduling, …) stay fully live — only view-config persistence is
     suppressed.
+    **Minimized embeds.** `minimized=<true|false>` (aliases `minimised=`, `collapsed=`;
+    values true/yes/on/1 and false/no/off/0, anything else ignored) starts the embed FOLDED:
+    a `.kap-embed-bar` (prepended to `.kap-root`, `role=button`, Enter/Space toggle) shows
+    each visible column with its card count summed over the lanes (`domain/embed-summary.ts`
+    `summarizeBoard`, built from the same `buildVisibleBoard` the board pass uses, so
+    `columns=`/`lanes=`/filter all apply). Empty columns are listed only when `columns=`
+    names them. While folded, `kap-embed-minimized` hides every other child of the root and
+    NO mode renders (the pass returns after the bar and clears the render and height
+    signatures, so the unfolding pass renders and equalizes from scratch). The expanded
+    state is ephemeral (never persisted, like every embed override): each new view instance
+    and each edit of the embed line start folded again. Without the key, no bar exists.
     **Canvas embeds (issue #154).** The same embed rendered inside an Obsidian Canvas node
     (detected via `containerEl.closest('.canvas-node-content')` in `detectCanvasHost`, which
     adds `kap-in-canvas` next to `kap-embedded`) inverts the sizing contract: the NODE is the
