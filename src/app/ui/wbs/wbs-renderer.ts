@@ -457,7 +457,7 @@ function reconcileTree(shell: HTMLElement, model: WbsViewModel, callbacks: WbsCa
     // it onto the same instance (or the same note) after the pass.
     const activeEl = tree.ownerDocument.activeElement
     const focusedInstance =
-        activeEl instanceof HTMLElement && tree.contains(activeEl)
+        activeEl?.instanceOf(HTMLElement) && tree.contains(activeEl)
             ? (activeEl.closest<HTMLElement>('.kap-wbs-row')?.dataset['wbsKey'] ?? null)
             : null
 
@@ -578,7 +578,7 @@ function buildRowNode(
     if (row.card === null) {
         el.createSpan({
             cls: 'kap-wbs-context-badge',
-            text: 'outside view',
+            text: 'Outside view',
             attr: { title: 'Not in this view’s results — shown so the hierarchy stays visible' }
         })
     }
@@ -641,7 +641,7 @@ function buildRowNode(
             // ARIA tree pattern: vertical arrows move focus between rows.
             const sibling =
                 e.key === 'ArrowDown' ? el.nextElementSibling : el.previousElementSibling
-            if (sibling instanceof HTMLElement && sibling.hasClass('kap-wbs-row')) {
+            if (sibling?.instanceOf(HTMLElement) && sibling.hasClass('kap-wbs-row')) {
                 e.preventDefault()
                 sibling.focus()
             }

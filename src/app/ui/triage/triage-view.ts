@@ -152,7 +152,7 @@ export function renderTriageView(
     // so a value click / Next / queue selection doesn't drop focus to <body>.
     const active = container.ownerDocument.activeElement
     const focusKey =
-        active instanceof HTMLElement && container.contains(active)
+        active?.instanceOf(HTMLElement) && container.contains(active)
             ? (active.closest<HTMLElement>('[data-kap-focus]')?.dataset['kapFocus'] ?? null)
             : null
     const restoreFocus = (): void => {
@@ -242,7 +242,7 @@ export function renderTriageView(
     if (!focusKey) {
         const active2 = container.ownerDocument.activeElement
         const typing =
-            active2 instanceof HTMLElement &&
+            active2?.instanceOf(HTMLElement) &&
             (active2.tagName === 'INPUT' ||
                 active2.tagName === 'TEXTAREA' ||
                 active2.isContentEditable)
@@ -338,7 +338,8 @@ function attachCardSwipe(
     }
     card.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return
-        if (e.target instanceof HTMLElement && e.target.closest('button, a, input')) return
+        if (e.targetNode?.instanceOf(HTMLElement) && e.targetNode.closest('button, a, input'))
+            return
         dragging = true
         pointerId = e.pointerId
         startX = e.clientX
