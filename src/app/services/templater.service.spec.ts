@@ -4,6 +4,7 @@ import type { App } from 'obsidian'
 import {
     TEMPLATER_LOCAL_SETTINGS_KEY,
     autoTemplatePathFor,
+    isMarkdownTemplate,
     templaterCreationMatching
 } from './templater.service'
 import type { TemplaterSettingsLike } from './templater.service'
@@ -17,7 +18,8 @@ const folderAt = (path: string): TFolder => Object.assign(new TFolder(), { path 
 function appWith(
     settings: TemplaterSettingsLike,
     local: unknown,
-    folderTemplates: Record<string, string> = {}
+    folderTemplates: Record<string, string> = {},
+    existingFolders: string[] | null = null
 ): App & { folderCalls: Array<[string, string | undefined]> } {
     const folderCalls: Array<[string, string | undefined]> = []
     const app: unknown = {
@@ -25,7 +27,8 @@ function appWith(
         loadLocalStorage: (key: string): unknown =>
             key === TEMPLATER_LOCAL_SETTINGS_KEY ? local : null,
         vault: {
-            getFolderByPath: (path: string): TFolder => folderAt(path),
+            getFolderByPath: (path: string): TFolder | null =>
+                existingFolders === null || existingFolders.includes(path) ? folderAt(path) : null,
             getRoot: (): TFolder => folderAt('/')
         },
         plugins: {
@@ -169,5 +172,41 @@ describe('autoTemplatePathFor', () => {
             { templates: 'templates/Task template.md' }
         )
         expect(autoTemplatePathFor(app, 'templates/new.md')).toBeNull()
+    })
+
+    it('skips a regex rule whose template is not Markdown, like Templater 2.27', () => {
+        const app = appWith(
+            {
+                trigger_on_file_creation_mode: 'regex',
+                file_templates: [
+                    { regex: '.*', template: 'templates/Board.canvas' },
+                    { regex: '^PLANNER/', template: 'templates/Task.md' }
+                ]
+            },
+            { trigger_on_file_creation: true }
+        )
+        expect(autoTemplatePathFor(app, 'PLANNER/tasks/new task.md')).toBe('templates/Task.md')
+    })
+
+    it('asks from the nearest existing folder when the note folder is new', () => {
+        const app = appWith(
+            { trigger_on_file_creation_mode: 'folder' },
+            { trigger_on_file_creation: true },
+            { PLANNER: 'templates/Planner.md' },
+            ['PLANNER']
+        )
+        expect(autoTemplatePathFor(app, 'PLANNER/2026/12/new task.md')).toBe('templates/Planner.md')
+        expect(app.folderCalls).toEqual([['PLANNER', 'md']])
+    })
+})
+
+describe('isMarkdownTemplate', () => {
+    it('reads the extension like Templater does', () => {
+        expect(isMarkdownTemplate('templates/Task.md')).toBe(true)
+        expect(isMarkdownTemplate('templates/Task.MD')).toBe(true)
+        expect(isMarkdownTemplate('templates/Board.canvas')).toBe(false)
+        expect(isMarkdownTemplate('templates/Task')).toBe(false)
+        expect(isMarkdownTemplate('templates/.md')).toBe(false)
+        expect(isMarkdownTemplate('my.templates/Task')).toBe(false)
     })
 })

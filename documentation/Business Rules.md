@@ -980,7 +980,9 @@ When a new business rule is mentioned:
       `enable_folder_templates`, `enable_file_templates` in the plugin settings; folder rules
       before file rules) and data version 2, Templater 2.27+ (the trigger switch in local
       storage `templater-local-settings`, one `trigger_on_file_creation_mode`: `folder` or
-      `regex`, `none` applies nothing). The folder lookup passes the `md` extension.
+      `regex`, `none` applies nothing). The folder lookup passes the `md` extension and starts
+      at the nearest folder that exists (the preview runs before the folder is made). With
+      data version 2, a regex rule whose template is not `.md` is skipped, as Templater does.
     - **The note is opened BEFORE templating** when "open after creating" is on (a new tab,
       never the board's leaf): Templater only resolves `tp.file.cursor()` in the ACTIVE
       editor. When it is off, residual cursor markers are stripped instead.

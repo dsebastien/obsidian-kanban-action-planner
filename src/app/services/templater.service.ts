@@ -91,6 +91,17 @@ export function templaterCreationMatching(
     }
 }
 
+/**
+ * Whether a template path is a Markdown template, as Templater 2.27 decides it:
+ * the extension after the last dot of the file name must be `md` (any case).
+ * A leading dot does not count, and a name without an extension is not Markdown.
+ */
+export function isMarkdownTemplate(templatePath: string): boolean {
+    const name = normalizePath(templatePath).slice(normalizePath(templatePath).lastIndexOf('/') + 1)
+    const dot = name.lastIndexOf('.')
+    return dot > 0 && name.slice(dot + 1).toLowerCase() === 'md'
+}
+
 /** Templater 2.27+ local settings, or null when unreadable or absent. */
 function templaterLocalSettings(app: App): { trigger_on_file_creation?: unknown } | null {
     try {
@@ -184,8 +195,15 @@ export function autoTemplatePathFor(app: App, path: string): string | null {
 
     try {
         if (matching.folder && api.get_new_file_template_for_folder) {
-            const parentPath = normalized.slice(0, normalized.lastIndexOf('/'))
-            const parent = parentPath.length > 0 ? app.vault.getFolderByPath(parentPath) : null
+            // The note's folder may not exist yet (the modal's preview runs
+            // before creation makes it): ask from the nearest folder that
+            // exists, like the real note will be asked after creation.
+            let parentPath = normalized.slice(0, Math.max(0, normalized.lastIndexOf('/')))
+            let parent = parentPath.length > 0 ? app.vault.getFolderByPath(parentPath) : null
+            while (!parent && parentPath.includes('/')) {
+                parentPath = parentPath.slice(0, parentPath.lastIndexOf('/'))
+                parent = app.vault.getFolderByPath(parentPath)
+            }
             const folder = parent ?? app.vault.getRoot()
             if (folder instanceof TFolder) {
                 const template = api.get_new_file_template_for_folder(folder, 'md')
@@ -197,8 +215,12 @@ export function autoTemplatePathFor(app: App, path: string): string | null {
             // path wins. Evaluated here rather than through
             // `get_new_file_template_for_file`, which needs a real `TFile` that does
             // not exist yet when this runs for the modal's preview.
+            // Templater 2.27+ also skips a rule whose template is not a
+            // Markdown file (a `.canvas` or `.base` template is for other files).
+            const markdownOnly = typeof settings.trigger_on_file_creation_mode === 'string'
             for (const entry of settings.file_templates ?? []) {
                 if (!entry.regex || !entry.template) continue
+                if (markdownOnly && !isMarkdownTemplate(entry.template)) continue
                 if (new RegExp(entry.regex).test(normalized)) return entry.template
             }
         }
