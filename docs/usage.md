@@ -66,9 +66,9 @@ single project with a `filter=parent:…` override:
   also shows the named columns that are empty; without it, only the columns that have
   cards. Works in every mode. `minimized=false` (or no key) keeps the board open.
 
-  ```
-  ![[Actions.base#Kanban: Tasks|mode=kanban minimized=true height=800 columns=="This Week","In Progress","Done"]]
-  ```
+    ```
+    ![[Actions.base#Kanban: Tasks|mode=kanban minimized=true height=800 columns=="This Week","In Progress","Done"]]
+    ```
 
 - `context=`: pin the embed to one or more [contexts](#contexts-work-home-) (comma-separated,
   no spaces), e.g. `context=@work` or `context=@work,@home`. Put it **before** `filter=` (which
