@@ -47,6 +47,19 @@ updates:
           - dependency-name: '@commitlint/*'
             update-types:
                 - version-update:semver-major
+          # TypeScript majors are held deliberately. TypeScript 7 removes
+          # `baseUrl` (TS5102 on tsconfig.json) and typescript-eslint must
+          # support the new major before lint can run on it. Upgrade by hand:
+          # the plugin template first, then this repo.
+          - dependency-name: 'typescript'
+            update-types:
+                - version-update:semver-major
+          # @types/node majors are held deliberately. The typings are pinned
+          # to the Node major in .nvmrc (24), and a newer major describes APIs
+          # that runtime does not have. Move them with .nvmrc, by hand.
+          - dependency-name: '@types/node'
+            update-types:
+                - version-update:semver-major
 
     # Keeps the action pins in .github/workflows current. Nothing else watches
     # these: they are outside every package manifest in the repo.
