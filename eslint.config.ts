@@ -257,6 +257,12 @@ export default defineConfig([
                         '^Mark done and advance \\(D\\)$',
                         '^Keep here and advance \\(↓ or Space\\)$',
                         '^Enter saves \\(empty clears\\), Esc cancels$',
+                        // Hint bars: "·" separates one key hint from the
+                        // next, but the rule reads the bar as one sentence
+                        // and wants every key name after the first lowercased
+                        '^1-9 status · ← / → move · ↓ keep · ↑ back · Esc exit · O open · or drag the card$',
+                        '^Esc exit · → next · D done · T timer · O open$',
+                        '^→ next · ← skip · ↑↓ priority · ⇧↑/⇧↓ top/bottom · 1-9 status · O open \\(Ctrl/Cmd: new tab\\) · or drag the card$',
                         // Navigation label with a chevron
                         '^‹ Back$',
                         // The rule reads "e.g." as a sentence end and wants the
