@@ -255,6 +255,12 @@
         display: none;
     }
 
+    /* A folded embed in a Canvas node shrinks to its bar instead of keeping
+       the node height around an empty box. */
+    .kap-root.kap-embedded.kap-in-canvas.kap-embed-minimized {
+        height: auto;
+    }
+
     /* Right-side toolbar actions: swimlane up/down nav + configure gear. */
     .kap-root .kap-toolbar-actions {
         @apply inline-flex items-center gap-1;

@@ -915,7 +915,11 @@ When a new business rule is mentioned:
     NO mode renders (the pass returns after the bar and clears the render and height
     signatures, so the unfolding pass renders and equalizes from scratch). The expanded
     state is ephemeral (never persisted, like every embed override): each new view instance
-    and each edit of the embed line start folded again. Without the key, no bar exists.
+    and each edit of the embed line start folded again. Without the key the bar is hidden
+    (it is created once per view, never re-created). Folding ends focus mode. While the root
+    is detached and not yet detected, no DOM pass runs (so a folded embed never draws its
+    board first); the first real-dimension resize detects the host and renders. In a Canvas
+    node the folded root shrinks to the bar.
     **Canvas embeds (issue #154).** The same embed rendered inside an Obsidian Canvas node
     (detected via `containerEl.closest('.canvas-node-content')` in `detectCanvasHost`, which
     adds `kap-in-canvas` next to `kap-embedded`) inverts the sizing contract: the NODE is the

@@ -748,6 +748,7 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
     // whether the reader expanded the board in place. Ephemeral like every
     // embed override: each render of the host note starts minimized again.
     private embedBarEl: HTMLElement | null = null
+    private embedFoldable = false
     private embedExpanded = false
     // Re-applies alias overrides when the embed line is edited in the note
     // (Obsidian reuses the wrapper and only rewrites its `alt` attribute).
@@ -1879,20 +1880,16 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
     }
 
     /**
-     * Create or drop the summary bar of a `minimized=true` embed. Applying the
+     * Show or hide the summary bar of a `minimized=true` embed. Applying the
      * params (first detection, or an edit of the embed line) starts the embed
-     * minimized again; without the param the bar and the class go away.
+     * folded again; without the param the bar is hidden and the board shows.
+     * The bar is created once per view and then only hidden, so edits of the
+     * embed line never pile up listeners.
      */
     private syncEmbedBar(rootEl: HTMLElement, minimized: boolean): void {
-        if (!minimized) {
-            this.embedBarEl?.remove()
-            this.embedBarEl = null
-            this.embedExpanded = false
-            rootEl.removeClass('kap-embed-minimized')
-            return
-        }
+        this.embedFoldable = minimized
         this.embedExpanded = false
-        if (!this.embedBarEl) {
+        if (minimized && !this.embedBarEl) {
             const bar = createDiv({ cls: 'kap-embed-bar' })
             bar.setAttribute('role', 'button')
             bar.setAttribute('tabindex', '0')
@@ -1905,16 +1902,20 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
             })
             this.embedBarEl = bar
         }
+        this.embedBarEl?.toggleClass('kap-hidden', !minimized)
         this.updateEmbedBarState()
     }
 
     /** Whether the board is folded behind the summary bar right now. */
     private embedMinimized(): boolean {
-        return this.embedBarEl !== null && !this.embedExpanded
+        return this.embedFoldable && !this.embedExpanded
     }
 
     private toggleEmbedExpanded(): void {
         this.embedExpanded = !this.embedExpanded
+        // Focus mode lives on the board host: folding must end it, or its
+        // timer keeps ticking behind the fold.
+        if (!this.embedExpanded && this.focusCardKey !== null) this.exitFocus()
         this.updateEmbedBarState()
         // The folded passes skipped the DOM render: draw the board now.
         this.lastRenderSignature = null
@@ -1923,20 +1924,20 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
     }
 
     private updateEmbedBarState(): void {
+        this.rootEl?.toggleClass('kap-embed-minimized', this.embedMinimized())
         const bar = this.embedBarEl
         if (!bar) return
-        const minimized = !this.embedExpanded
-        this.rootEl?.toggleClass('kap-embed-minimized', minimized)
-        bar.setAttribute('aria-expanded', String(!minimized))
-        bar.setAttribute('aria-label', minimized ? 'Expand the board' : 'Minimize the board')
+        // No aria-label: it would replace the counts, which are the bar's name.
+        bar.setAttribute('aria-expanded', String(!this.embedMinimized()))
+        bar.setAttribute('title', this.embedExpanded ? 'Fold the board' : 'Open the board')
     }
 
     /** Redraw the bar: a chevron, then each visible column with its card count. */
-    private renderEmbedBar(cards: ReadonlyArray<KanbanCard>): void {
+    private renderEmbedBar(board: Board<KanbanCard>): void {
         const bar = this.embedBarEl
         if (!bar) return
         const restricted = (this.embedParams?.columns.length ?? 0) > 0
-        const summary = summarizeBoard(this.buildVisibleBoard(cards), restricted)
+        const summary = summarizeBoard(board, restricted)
         bar.empty()
         setIcon(
             bar.createSpan({ cls: 'kap-embed-bar-icon' }),
@@ -2025,8 +2026,22 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
         // `minimized=true` embed: the bar shows the counts; while folded, no
         // mode renders (the board host is hidden), and the next unfolded pass
         // must render and measure from scratch.
-        if (this.embedBarEl) {
-            this.renderEmbedBar(cards)
+        // A root not yet in the page cannot tell an embed from a full view, so
+        // a `minimized=true` embed would draw its whole board before it folds.
+        // Nothing detached is visible: skip the DOM pass, and let the first
+        // real-dimension resize (onResize) detect the host and render.
+        if (!this.embedChecked && !this.rootEl?.isConnected) {
+            this.lastRenderSignature = null
+            this.lastHeightsSignature = null
+            return
+        }
+
+        // The visible board is built once per pass: the bar counts it, and the
+        // board branch below renders the same one.
+        let visibleBoard: Board<KanbanCard> | null = null
+        if (this.embedFoldable) {
+            visibleBoard = this.buildVisibleBoard(cards)
+            this.renderEmbedBar(visibleBoard)
             if (this.embedMinimized()) {
                 this.lastRenderSignature = null
                 this.lastHeightsSignature = null
@@ -2104,7 +2119,7 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
             return
         }
 
-        const board = this.buildVisibleBoard(cards)
+        const board = visibleBoard ?? this.buildVisibleBoard(cards)
         this.board = board
         // Before the gate below: the render signature hashes these labels, so
         // editing an aggregated property re-renders even though nothing in the
@@ -7659,6 +7674,9 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
                 this.rebuild()
                 return
             }
+            // Not an embed: the passes that ran while the root was detached
+            // drew nothing (applyFilterAndRenderInner), so draw now.
+            if (this.embedChecked) this.applyFilterAndRender()
         }
         this.calendar?.evaluatePanelAutoCollapse()
         this.timeline?.evaluatePanelAutoCollapse()
