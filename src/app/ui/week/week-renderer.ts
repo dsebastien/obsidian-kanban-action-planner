@@ -635,7 +635,7 @@ function renderTargets(
     })
     head.createSpan({
         cls: 'kap-week-targets-hint',
-        text: 'Type minutes or 5h; Enter saves and moves down, Escape reverts, empty clears'
+        text: 'Type minutes or 5h. Enter saves and moves down. Escape reverts. Empty clears.'
     })
     const total = model.targets.groups.reduce((n, g) => n + g.entries.length, 0)
     if (total === 0) {

@@ -4944,8 +4944,9 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
     private showStatusMenu(card: KanbanCard, event: MouseEvent): void {
         const menu = buildStatusMenu(this.liveCard(card), this.cardMenuHost)
         // Keyboard activation synthesizes a click at (0,0) — anchor to the dot.
-        if (event.detail === 0 && event.currentTarget instanceof HTMLElement) {
-            const rect = event.currentTarget.getBoundingClientRect()
+        const dot = event.currentTarget as Node | null
+        if (event.detail === 0 && dot?.instanceOf(HTMLElement)) {
+            const rect = dot.getBoundingClientRect()
             menu.showAtPosition({ x: rect.left, y: rect.bottom })
         } else {
             menu.showAtMouseEvent(event)

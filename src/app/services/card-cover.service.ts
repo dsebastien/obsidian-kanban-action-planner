@@ -146,7 +146,7 @@ export function resolveCoverUrl(app: CoverApp, raw: unknown, sourcePath: string)
     const ref = parseCoverReference(raw)
     if (!ref) return null
     if (ref.kind === 'url') return ref.url
-    let file: unknown = null
+    let file: unknown
     if (ref.kind === 'path') {
         file = app.vault.getAbstractFileByPath(ref.path)
         if (!(file instanceof TFile)) {

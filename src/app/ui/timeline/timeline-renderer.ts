@@ -234,7 +234,7 @@ export function renderTimeline(
     if (rowCount === 0) {
         body.createDiv({
             cls: 'kap-tl-empty',
-            text: 'No cards with dates in this window. Navigate with ‹ › or drag a card in from the Unplanned panel.'
+            text: 'No cards with dates in this window. Navigate with ‹ › or drag a card in from the unplanned panel.'
         })
     }
     // Measured once — the axis mirrors every row's track (same gutter + flex),
