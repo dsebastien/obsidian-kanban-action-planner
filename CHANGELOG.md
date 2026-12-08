@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.16.0](https://github.com/dsebastien/obsidian-kanban-action-planner/compare/2.15.1...2.16.0) (2026-12-08)
+
+### Fold an embedded board to one line
+
+Add `minimized=true` to an embed, and the board opens folded to one line: each column with its card count, for example **This Week 24 · In Progress 12 · Done 6**. Select the line to open the board in place, and select it again to fold it.
+
+```
+![[Actions.base#Kanban: Tasks|mode=kanban minimized=true height=800 columns="This Week","In Progress","Done"]]
+```
+
+- A daily note with several boards stays short, and it opens faster: a folded board draws no cards.
+- Each new render of the note starts folded again. Nothing is saved.
+- With `columns=`, the line also shows the named columns that are empty.
+- It works in every mode, and with `lanes=`, `context=` and `filter=`.
+- The keyboard works too: focus the line and press Enter or Space.
+
 ## [2.15.1](https://github.com/dsebastien/obsidian-kanban-action-planner/compare/2.15.0...2.15.1) (2026-11-18)
 
 ### Archived notes get their archive date
@@ -961,6 +977,7 @@ Claude-Session: https://claude.ai/code/session_01LM4hi11kohPVqgZNLpjRgh
 
 * **plugin:** match Starter Kit's {{quarter}} placeholder format (Q2, not 2) ([4fde618](https://github.com/dsebastien/obsidian-kanban-action-planner/commit/4fde6185c5956e3f6fd2ca3a9b03e70cf5e16840))
 * **plugin:** persist discovered statuses so Show empty columns works ([cf91b81](https://github.com/dsebastien/obsidian-kanban-action-planner/commit/cf91b81a1b0786e35c73f4885882e2dc33564c62))
+
 
 
 
