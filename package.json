@@ -82,7 +82,7 @@
         "typescript-eslint": "8.74.0"
     },
     "dependencies": {
-        "immer": "11.2.14",
+        "immer": "11.2.15",
         "zod": "^4.6.7"
     },
     "overrides": {
