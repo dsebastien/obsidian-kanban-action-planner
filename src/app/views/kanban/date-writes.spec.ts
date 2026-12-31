@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test'
 import { TFile } from 'obsidian'
 import type { App } from 'obsidian'
 import type { DateDimension } from '../../domain/calendar'
+import type { GuardedType } from '../../services/write-guard.service'
 import type { KanbanCard } from '../../ui/board/types'
 import { CalendarController } from './calendar-controller'
 import type { CalendarHost } from './calendar-controller'
@@ -58,10 +59,11 @@ const wbs = new WbsController(host as Partial<WbsHost> as WbsHost)
 
 /** The view's own write (card menu and prompt), and what it then shows. */
 let shown: Array<[string, string | null]>
+let guardedType: GuardedType | undefined
 const view = {
     app,
     datePropertiesFor: () => ({ start: 'start', due: 'due', defer: 'defer' }),
-    guardedTypeFor: () => undefined,
+    guardedTypeFor: () => guardedType,
     dateFormatFor: (_path: string, property: string) => FORMATS[property] ?? '',
     applyCardWrite: (_card: KanbanCard, property: string, value: string | null) => {
         shown.push([property, value])
@@ -80,6 +82,7 @@ beforeEach(() => {
     transactions = 0
     refused = []
     shown = []
+    guardedType = undefined
 })
 
 /** The week of 2026-09-07 on the timeline, and the position of a day in it. */
@@ -205,9 +208,26 @@ describe('card menu', () => {
         expect(disk).toEqual({ due: '2026-09-08T17:00' })
         expect(shown).toEqual([['start', null]])
     })
+
+    it('a property that the note type does not declare is not written', async () => {
+        guardedType = { name: 'Task', declaredProperties: [{ name: 'due', type: 'date' }] }
+        await writeCardDate('scheduled', '2026-09-11')
+        expect(disk).toEqual({})
+        expect(transactions).toBe(0)
+        expect(shown).toEqual([])
+        await writeCardDate('deadline', '2026-09-11')
+        expect(disk).toEqual({ due: '2026-09-11' })
+    })
 })
 
 describe('timeline', () => {
+    it('a refused start is not written when a card drops on the track', async () => {
+        refused = ['start']
+        await timeline['scheduleAt'](card, pctOf(11), WEEK)
+        expect(disk).toEqual({})
+        expect(transactions).toBe(0)
+    })
+
     it('the left edge writes start and estimate in one transaction', async () => {
         note({ Start: '2026-09-08T14:30+02:00', estimate: 5 })
         await timeline['resizeEdge'](card, 'start', 3)
