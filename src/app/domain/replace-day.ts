@@ -7,14 +7,21 @@ const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}(?:T|\s+)\d{1,2}:\d{2}[\d:.,]*\s*(?:Z|[+
 
 /**
  * The ISO day of a text that goes on with a time, in a way people type it:
- * `T14`, `14:30`, `14h30`, `14h`, `14.30`, `2 PM`, `1430`. Matches the day only, so a
- * replace leaves the rest alone.
+ * `T14`, `14:30`, `14h30`, `14h`, `14.30`, `2 PM`, `1430`, `143005` (`{{datetime}}`
+ * writes `2026-09-08-143005`). Matches the day only, so a replace leaves the rest alone.
  */
 const DAY_BEFORE_TIME =
-    /^\d{4}-\d{2}-\d{2}(?=T\d|[^\p{L}\d]+(?:\d{1,2}(?:[:.h]\d{2}|(?:h|\s*[ap]m)\b)|\d{4}$))/iu
+    /^\d{4}-\d{2}-\d{2}(?=T\d|[^\p{L}\d]+(?:\d{1,2}(?:[:.h]\d{2}|(?:h|\s*[ap]m)\b)|\d{4}(?:\d{2})?$))/iu
 
-/** The same with words between the day and the time: `2026-09-08 Tue 14:30`. */
-const DAY_AND_WORDS_BEFORE_TIME = /^\d{4}-\d{2}-\d{2}.*?(?=\d{1,2}[:h]\d{2})/is
+/**
+ * The same with words between the day and the time: `2026-09-08 Tue 14:30`. Never
+ * past another date: in `2026-09-08/2026-09-10T16:00` the time is not of the 8th.
+ */
+const DAY_AND_WORDS_BEFORE_TIME =
+    /^\d{4}-\d{2}-\d{2}(?:(?!\d{4}-\d{2}).)*?(?=\d{1,2}(?:[:h]\d{2}|\s*[ap]m\b))/is
+
+/** A text that starts with an ISO day: `parseFrontmatterDate` reads nothing after it. */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}/
 
 const timeOf = (date: Date): TimeOfDay => [
     date.getHours(),
@@ -29,8 +36,9 @@ function timeOfDay(current: unknown): TimeOfDay | null {
         return current.getTime() === startOfDay(current).getTime() ? null : timeOf(current)
     }
     // Only a written clock counts: `new Date('2026-09')` is midnight in UTC,
-    // so another hour in most time zones.
-    return typeof current === 'string' && /\d:\d{2}/.test(current)
+    // so another hour in most time zones. `new Date()` may not read what follows
+    // an ISO day at all (`2026-09-08:14`): no time then, never `NaN`.
+    return typeof current === 'string' && /\d:\d{2}/.test(current) && !ISO_DAY.test(current.trim())
         ? timeOf(new Date(current))
         : null
 }
