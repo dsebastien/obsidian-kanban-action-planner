@@ -77,7 +77,7 @@ describe('print page rules', () => {
 
     test('the ideal week prints on A4 landscape with 10 mm margins', () => {
         expect(weekPages(css)).toEqual([
-            { selector: 'kap-week', body: 'size: A4 landscape; margin: 10mm;' }
+            { selector: 'kap-week', body: 'size: A4 landscape !important; margin: 10mm !important;' }
         ])
     })
 
@@ -132,7 +132,7 @@ describe('print rules of the built stylesheet', () => {
     // is outside every layer.
     test('the paper of the ideal week is set for print, outside every layer', () => {
         expect(weekPages(built)).toEqual([
-            { selector: 'kap-week', body: 'size:A4 landscape;margin:10mm' }
+            { selector: 'kap-week', body: 'size:A4 landscape!important;margin:10mm!important' }
         ])
         expect(around(built, '@page kap-week{')).toEqual(['@media print'])
         expect(around(built, 'page:kap-week')).toEqual(['@media print', PRINTING_BODY])
