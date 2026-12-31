@@ -85,6 +85,11 @@ describe('replaceDay', () => {
                 ['YYYY-MM-DD ddd HH:mm', '2026-09-08 Tue 00:00', '2026-09-11 Fri 00:00'],
                 ['YYYY-MM-DD HH:mm ddd', '2026-09-08 14:30 Tue', '2026-09-11 14:30 Fri'],
                 ['YYYY-MM-DD ddd HH[h]mm', '2026-09-08 Tue 14h30', '2026-09-11 Fri 14h30'],
+                [
+                    'YYYY-MM-DD ddd HH:mm:ss.SSS',
+                    '2026-09-08 Tue 14:30:05.120',
+                    '2026-09-11 Fri 14:30:05.120'
+                ],
                 ['YYYY-MM-DD [at] HH:mm', '2026-09-08 at 14:30', '2026-09-11 at 14:30']
             ]
             for (const [format, current, expected] of cases) {
