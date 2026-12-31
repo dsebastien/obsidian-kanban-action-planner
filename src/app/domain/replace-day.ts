@@ -11,14 +11,15 @@ const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}(?:T|\s+)\d{1,2}:\d{2}[\d:.,]*\s*(?:Z|[+
  * writes `2026-09-08-143005`). Matches the day only, so a replace leaves the rest alone.
  */
 const DAY_BEFORE_TIME =
-    /^\d{4}-\d{2}-\d{2}(?=T\d|[^\p{L}\d]+(?:\d{1,2}(?:[:.h]\d{2}|(?:h|\s*[ap]m)\b)|\d{4}(?:\d{2})?$))/iu
+    /^\d{4}-\d{2}-\d{2}(?=T\d|[^\p{L}\d]+(?:\d{1,2}(?:[:.h]\d{2}|(?:h|\s*[ap]m)\b)|\d{4}(?:\d{2})?(?:\s*(?:Z|[+-]\d{2}:?\d{2}))?$))/iu
 
 /**
  * The same with words between the day and the time: `2026-09-08 Tue 14:30`. Never
  * past another date: in `2026-09-08/2026-09-10T16:00` the time is not of the 8th.
+ * Never to an offset: in `2026-09-08 14-30 +02:00` the time is not `02:00`.
  */
 const DAY_AND_WORDS_BEFORE_TIME =
-    /^\d{4}-\d{2}-\d{2}(?:(?!\d{4}-\d{2}).)*?(?=\d{1,2}(?:[:h]\d{2}|\s*[ap]m\b))/is
+    /^\d{4}-\d{2}-\d{2}(?:(?!\d{4}-\d{2}-\d{2}|\d(?:\s*\+|\s+-)\d{2}:?\d{2}$).)*?(?=\d{1,2}(?:[:h]\d{2}|\s*[ap]m\b)|\d{4}(?:\d{2})?\s*(?:Z|[+-]\d{2}:?\d{2})$)/is
 
 /** A text that starts with an ISO day: `parseFrontmatterDate` reads nothing after it. */
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}/

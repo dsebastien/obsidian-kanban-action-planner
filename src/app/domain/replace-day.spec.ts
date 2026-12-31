@@ -52,6 +52,9 @@ describe('replaceDay', () => {
             ['2026-09-08 14.30', '2026-09-11 14.30'],
             ['2026-09-08 1430', '2026-09-11 1430'],
             ['2026-09-08 143005', '2026-09-11 143005'],
+            ['2026-09-08 1430+02:00', '2026-09-11 1430+02:00'],
+            ['2026-09-08 143005 -0530', '2026-09-11 143005 -0530'],
+            ['2026-09-08-1430Z', '2026-09-11-1430Z'],
             // What `{{datetime}}` of an automation rule writes.
             ['2026-09-08-143005', '2026-09-11-143005'],
             [' 2026-09-08T14:30 ', '2026-09-11T14:30'],
@@ -104,6 +107,22 @@ describe('replaceDay', () => {
                         expect(
                             move(`2026-09-08 Tue 14:30 ${offset}`, 'YYYY-MM-DD ddd HH:mm Z')
                         ).toBe(`2026-09-11 14:30 ${offset}`)
+                    }
+                })
+            }
+        })
+
+        it('an offset is never taken for the time', () => {
+            for (const zone of ['UTC', 'America/New_York', 'Europe/Brussels']) {
+                inZone(zone, () => {
+                    for (const offset of ['+00:00', '+02:00', '-05:00']) {
+                        const compact = move(`2026-09-08 Tue 1430${offset}`, 'YYYY-MM-DD ddd HHmmZ')
+                        expect(compact).toBe(`2026-09-11 1430${offset}`)
+                        for (const format of ALL_FORMATS) {
+                            // No known form of a time, so no time: not the offset either.
+                            const unknown = move(`2026-09-08 14-30 ${offset}`, format)
+                            expect(unknown).toBe(move('2026-09-08', format))
+                        }
                     }
                 })
             }
@@ -167,6 +186,16 @@ describe('replaceDay', () => {
             ]) {
                 expect(move(current, DATE)).toBe('2026-09-11')
                 expect(move(current, DATETIME)).toBe('2026-09-11')
+            }
+        })
+
+        it('a number that only looks like the start of a date does not hide the time', () => {
+            for (const current of [
+                '2026-09-08 (sprint 2026-09) 14:30',
+                '2026-09-08 ref 1234-56 14:30'
+            ]) {
+                expect(move(current, DATE)).toBe('2026-09-11 14:30')
+                expect(move(current, DATETIME)).toBe('2026-09-11 14:30')
             }
         })
 
