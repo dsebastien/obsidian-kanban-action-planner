@@ -215,6 +215,8 @@ describe('replaceDay', () => {
         it('a format without a time cannot hold it: ISO text does', () => {
             expect(move('September 8, 2026 14:30', DATE)).toBe('2026-09-11T14:30')
             expect(move('September 8, 2026 09:05', CUSTOM_DATE)).toBe('2026-09-11T09:05')
+            expect(move('September 8, 2026 14:30:45', DATE)).toBe('2026-09-11T14:30:45')
+            expect(move('2026/09/08 14:30:05', CUSTOM_DATE)).toBe('2026-09-11T14:30:05')
         })
 
         it('a Date object', () => {
@@ -292,6 +294,9 @@ describe('replaceDay', () => {
                     '2026-03-29T02:30'
                 )
                 expect(move('March 28, 2026 02:30', CUSTOM_TIME, spring)).toBe('2026-03-29T02:30')
+                expect(move('2026/03/28 02:30:15', 'YYYY/MM/DD HH:mm:ss', spring)).toBe(
+                    '2026-03-29T02:30:15'
+                )
             })
         })
     })
