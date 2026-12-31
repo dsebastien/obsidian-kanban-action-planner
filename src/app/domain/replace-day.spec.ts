@@ -153,7 +153,7 @@ describe('replaceDay', () => {
         })
 
         it('a clock that nobody can read is no time, and never NaN', () => {
-            for (const current of ['2026-09-08:14', '2026-09-08:14 call']) {
+            for (const current of ['2026-09-08:14', '2026-09-08:14 call', ' 2026-09-08:14']) {
                 expect(move(current, DATE)).toBe('2026-09-11')
                 expect(move(current, DATETIME)).toBe('2026-09-11')
             }
