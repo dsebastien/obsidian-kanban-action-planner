@@ -1,4 +1,8 @@
-import { beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { $ } from 'bun'
 import { SRC, STYLES_SRC } from './build'
 
 /**
@@ -83,5 +87,40 @@ describe('print page rules', () => {
         const controller = await Bun.file(`${SRC}/app/views/kanban/week-controller.ts`).text()
         expect(controller).toContain("doc.body.addClass('kap-week-printing')")
         expect(controller).toContain("doc.body.removeClass('kap-week-printing')")
+    })
+})
+
+/**
+ * The same rules in the stylesheet that ships. The build tool resolves imports
+ * and rewrites at-rules, so a source that looks right does not prove the result.
+ */
+describe('print rules of the built stylesheet', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kap-styles-'))
+    let built = ''
+
+    beforeAll(async () => {
+        const out = join(dir, 'styles.css')
+        // The command of `buildStyles` for a release.
+        await $`bunx @tailwindcss/cli -i ${STYLES_SRC} -o ${out} --minify`.quiet()
+        built = await Bun.file(out).text()
+    }, 60_000)
+
+    afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+    test('no page rule applies to the print or PDF export of anything else', () => {
+        expect(pageSelectors(built)).toEqual(['kap-week'])
+        expect(pageUses(built)).toEqual([{ selector: PRINTING_BODY, page: 'kap-week' }])
+    })
+
+    test('the paper of the ideal week is set for print, and only by its own class', () => {
+        expect(built).toContain(
+            '@media print{@page kap-week{size:A4 landscape;margin:10mm}body.kap-week-printing{page:kap-week}'
+        )
+    })
+
+    test('the rest of the app is hidden only while the ideal week prints', () => {
+        expect(built).toContain(
+            '@media print{body.kap-week-printing>:not(.kap-week-print){display:none}}'
+        )
     })
 })
