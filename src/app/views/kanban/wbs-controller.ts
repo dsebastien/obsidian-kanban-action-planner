@@ -38,6 +38,7 @@ import type { RelationshipSet } from '../../domain/relationships'
 import {
     deleteProperty,
     getFrontmatterValue,
+    setDateProperty,
     setProperty
 } from '../../services/frontmatter.service'
 import { formatTrackedMinutes } from '../../services/time-tracking.service'
@@ -59,7 +60,6 @@ import { log } from '../../../utils/log'
 import { EstimatePromptModal } from '../../ui/timeline/estimate-modal'
 import { ProgressPromptModal } from '../../ui/wbs/progress-modal'
 import { DatePromptModal } from '../../ui/date-prompt-modal'
-import { formatDate } from '../../utils/momentjs'
 import type { KanbanCard } from '../../ui/board/types'
 
 /** Durable WBS UI state persisted per-view (node collapse has its own key). */
@@ -1494,12 +1494,8 @@ export class WbsController {
         const date = parseFrontmatterDate(isoDate)
         if (!date) return
         if (!this.host.guardWrite(card, property)) return
-        await setProperty(
-            this.host.app,
-            card.file,
-            property,
-            formatDate(date, this.host.dateFormatFor(card, property))
-        )
+        const format = this.host.dateFormatFor(card, property)
+        await setDateProperty(this.host.app, card.file, property, date, format)
     }
 
     private readDate(card: KanbanCard, property: string): Date | null {

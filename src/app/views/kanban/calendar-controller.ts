@@ -32,9 +32,8 @@ import type { CalendarDropTarget } from '../../ui/calendar/calendar-dnd'
 import {
     deleteProperty,
     getFrontmatterValue,
-    setProperty
+    setDateProperty
 } from '../../services/frontmatter.service'
-import { formatDate } from '../../utils/momentjs'
 import type { KanbanCard } from '../../ui/board/types'
 
 /**
@@ -495,9 +494,10 @@ export class CalendarController {
     }
 
     /**
-     * Handle a calendar drag drop: dropping on a day writes the active
-     * dimension's date (formatted with the note type's momentjs format); dropping
-     * back on the panel clears it. The frontmatter write triggers a rebuild.
+     * Handle a calendar drag drop: dropping on a day moves the active
+     * dimension's date there (each property keeps its own time of day);
+     * dropping back on the panel clears it. The frontmatter write triggers a
+     * rebuild.
      */
     async handleDrop(
         cardKey: string,
@@ -521,8 +521,8 @@ export class CalendarController {
         // An undeclared date property is not created (issue #232).
         if (!properties.every((property) => this.host.guardWrite(card, property))) return
         for (const property of properties) {
-            const value = formatDate(date, this.host.dateFormatFor(card, property))
-            await setProperty(this.host.app, card.file, property, value)
+            const format = this.host.dateFormatFor(card, property)
+            await setDateProperty(this.host.app, card.file, property, date, format)
         }
     }
 

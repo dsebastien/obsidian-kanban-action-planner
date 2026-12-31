@@ -17,11 +17,11 @@ import {
     daysBetween,
     derivedEnd,
     groupByTypeAndStatus,
-    parseMilestoneEntry,
     parseMilestones,
     pointPct,
     resizeEstimate,
     resizeFromStart,
+    shiftMilestoneEntry,
     totalDays,
     zoomRange
 } from '../../domain/timeline'
@@ -32,8 +32,11 @@ import {
     getFrontmatterValue,
     removeFromListProperty,
     replaceInListProperty,
-    setProperties,
-    setProperty
+    setDateProperty,
+    setProperty,
+    updateFrontmatter,
+    writeFrontmatterDay,
+    writeFrontmatterKey
 } from '../../services/frontmatter.service'
 import { renderTimeline } from '../../ui/timeline/timeline-renderer'
 import { timelineWidthGatesCrossed } from '../../ui/timeline/width-gates'
@@ -52,7 +55,6 @@ import type { ContextLegendItem } from '../../ui/calendar/calendar-renderer'
 import { MilestoneModal } from '../../ui/timeline/milestone-modal'
 import { EstimatePromptModal } from '../../ui/timeline/estimate-modal'
 import { DatePromptModal } from '../../ui/date-prompt-modal'
-import { formatDate } from '../../utils/momentjs'
 import { daysToUnit, readEstimate } from '../../domain/estimate'
 import type { EstimateConfig, ResolvedEstimate } from '../../domain/estimate'
 import type { KanbanCard } from '../../ui/board/types'
@@ -550,8 +552,8 @@ export class TimelineController {
         const date = addDays(window.start, dayOffsetAtPct(pct, window))
         const property = this.host.startProperty(card)
         if (!this.host.guardWrite(card, property)) return
-        const start = formatDate(date, this.host.dateFormatFor(card, property))
-        await setProperty(this.host.app, card.file, property, start)
+        const format = this.host.dateFormatFor(card, property)
+        await setDateProperty(this.host.app, card.file, property, date, format)
     }
 
     /** Track double-click: prompt for a label, then append `<date> <label>`. */
@@ -562,14 +564,12 @@ export class TimelineController {
 
     /**
      * Diamond drag commit: shift one milestone's date by `dayDelta` whole
-     * days, rewriting its list entry IN PLACE (position and label kept). A
-     * raw entry that no longer parses (edited mid-gesture) is a no-op.
+     * days, rewriting its list entry IN PLACE (position, time of day and label
+     * kept). A raw entry that no longer parses (edited mid-gesture) is a no-op.
      */
     private async moveMilestone(card: KanbanCard, raw: string, dayDelta: number): Promise<void> {
-        const parsed = parseMilestoneEntry(raw)
-        if (!parsed) return
-        const date = toDateKey(addDays(parsed.date, dayDelta))
-        const replacement = parsed.label ? `${date} ${parsed.label}` : date
+        const replacement = shiftMilestoneEntry(raw, dayDelta)
+        if (replacement === null) return
         await replaceInListProperty(
             this.host.app,
             card.file,
@@ -597,11 +597,12 @@ export class TimelineController {
         const property = this.host.startProperty(card)
         const current = this.readDate(card, property)
         if (!current) return
-        await setProperty(
+        await setDateProperty(
             this.host.app,
             card.file,
             property,
-            formatDate(addDays(current, dayDelta), this.host.dateFormatFor(card, property))
+            addDays(current, dayDelta),
+            this.host.dateFormatFor(card, property)
         )
     }
 
@@ -636,12 +637,12 @@ export class TimelineController {
         const start = this.readDate(card, startProperty)
         if (!start) return
         const resized = resizeFromStart(estimate.spanDays, dayDelta)
-        await setProperties(this.host.app, card.file, {
-            [startProperty]: formatDate(
-                addDays(start, resized.startDelta),
-                this.host.dateFormatFor(card, startProperty)
-            ),
-            [config.property]: daysToUnit(resized.estimate, config.unit, minutesPerDay)
+        const day = addDays(start, resized.startDelta)
+        const format = this.host.dateFormatFor(card, startProperty)
+        const span = daysToUnit(resized.estimate, config.unit, minutesPerDay)
+        await updateFrontmatter(this.host.app, card.file, (fm) => {
+            writeFrontmatterDay(fm, startProperty, day, format)
+            writeFrontmatterKey(fm, config.property, span)
         })
     }
 
@@ -730,7 +731,7 @@ export class TimelineController {
     /**
      * "Set start date…" menu item: a date prompt pre-filled with the current
      * value as `YYYY-MM-DD` (the native date input silently rejects anything
-     * non-ISO). Set writes the configured format; Clear deletes.
+     * non-ISO). Set moves the day and keeps a time of day; Clear deletes.
      */
     private promptStartDate(card: KanbanCard, property: string): void {
         const current = this.readDate(card, property)
@@ -754,12 +755,8 @@ export class TimelineController {
         }
         const date = parseFrontmatterDate(isoDate)
         if (!date) return
-        await setProperty(
-            this.host.app,
-            card.file,
-            property,
-            formatDate(date, this.host.dateFormatFor(card, property))
-        )
+        const format = this.host.dateFormatFor(card, property)
+        await setDateProperty(this.host.app, card.file, property, date, format)
     }
 
     /**

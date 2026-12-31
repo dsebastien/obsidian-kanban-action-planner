@@ -1,5 +1,6 @@
 import { addDays, parseFrontmatterDate, startOfDay, startOfWeek, toDateKey } from './calendar'
 import type { CalendarRange } from './calendar'
+import { replaceDay } from './replace-day'
 import { compareStatusValues, splitStatusValue } from './status'
 
 /**
@@ -123,14 +124,30 @@ export function resizeEstimate(estimate: number, dayDelta: number): number {
  * first token isn't a date (best-effort, never throws).
  */
 export function parseMilestoneEntry(raw: string): TimelineMilestone | null {
+    const { dateText, label } = splitMilestoneEntry(raw)
+    const date = parseFrontmatterDate(dateText)
+    return date ? { date, label, raw } : null
+}
+
+/** An entry's first token (its date, brackets dropped) and the label after it. */
+function splitMilestoneEntry(raw: string): { dateText: string; label: string } {
     const cleaned = raw.replace(/\[\[|\]\]/g, ' ').trim()
-    if (cleaned.length === 0) return null
     const space = cleaned.search(/\s/)
-    const first = space < 0 ? cleaned : cleaned.slice(0, space)
-    const date = parseFrontmatterDate(first)
+    if (space < 0) return { dateText: cleaned, label: '' }
+    return { dateText: cleaned.slice(0, space), label: cleaned.slice(space + 1).trim() }
+}
+
+/**
+ * The text of a milestone entry moved by `dayDelta` whole days: the time of
+ * day and the label stay ({@link replaceDay}; `2026-09-08T14:30 Launch`).
+ * `null` when the entry has no date.
+ */
+export function shiftMilestoneEntry(raw: string, dayDelta: number): string | null {
+    const { dateText, label } = splitMilestoneEntry(raw)
+    const date = parseFrontmatterDate(dateText)
     if (!date) return null
-    const label = space < 0 ? '' : cleaned.slice(space + 1).trim()
-    return { date, label, raw }
+    const moved = replaceDay(dateText, addDays(date, dayDelta), toDateKey)
+    return label ? `${moved} ${label}` : moved
 }
 
 /**

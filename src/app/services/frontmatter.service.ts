@@ -1,5 +1,7 @@
 import type { App, TFile } from 'obsidian'
+import { replaceDay } from '../domain/replace-day'
 import { normalizeStatusValue } from '../domain/status'
+import { formatDate } from '../utils/momentjs'
 
 /**
  * Frontmatter read/write.
@@ -111,6 +113,44 @@ export function writeFrontmatterKey(
     fm[findKeyCaseInsensitive(fm, name) ?? name] = value
 }
 
+/**
+ * Move the date under `name` to `day` and return the text written: the time of
+ * day in `fm` is kept ({@link replaceDay}), `dateFormat` (momentjs) serves the
+ * rest.
+ */
+export function writeFrontmatterDay(
+    fm: Record<string, unknown>,
+    name: string,
+    day: Date,
+    dateFormat: string
+): string {
+    const value = replaceDay(readFrontmatterKey(fm, name), day, (date) =>
+        formatDate(date, dateFormat)
+    )
+    writeFrontmatterKey(fm, name, value)
+    return value
+}
+
+/**
+ * Move a date property to `day` ({@link writeFrontmatterDay}) and return the
+ * text written, for a caller that shows it before the vault echoes it. The old
+ * value is read inside the transaction: just after another write the metadata
+ * cache still holds the value before it, and its time of day with it.
+ */
+export async function setDateProperty(
+    app: App,
+    file: TFile,
+    propertyName: string,
+    day: Date,
+    dateFormat: string
+): Promise<string> {
+    let written = ''
+    await processFrontMatter(app, file, (fm: Record<string, unknown>) => {
+        written = writeFrontmatterDay(fm, propertyName, day, dateFormat)
+    })
+    return written
+}
+
 /** Set a frontmatter property, reusing an existing differently-cased key. */
 export async function setProperty(
     app: App,
@@ -194,8 +234,8 @@ export async function setLaneProperty(
  * Set several frontmatter properties in ONE `processFrontMatter` transaction
  * (each reusing an existing differently-cased key). Used where two sequential
  * {@link setProperty} calls would double-rebuild the board and leave a torn
- * intermediate state on disk (the timeline's left-handle resize writes the
- * start date and the estimate together).
+ * intermediate state on disk (the ideal week writes a note's time blocks and
+ * its planned minutes together).
  */
 export async function setProperties(
     app: App,
