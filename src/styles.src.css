@@ -3026,7 +3026,10 @@
             /* stylelint-disable-next-line declaration-no-important -- reason: on paper Obsidian hides every child of the body but its own `.print` element with `!important`, so the page came out empty. */
             display: block !important;
             position: absolute;
-            inset: 0;
+            /* Grows with the week: a long one goes on to a second page. */
+            inset: 0 0 auto;
+            height: auto;
+            overflow: visible;
             background: #fff;
             color: #000;
         }

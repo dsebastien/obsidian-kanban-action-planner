@@ -98,6 +98,10 @@ describe('print rules of the built stylesheet', () => {
     const dir = mkdtempSync(join(tmpdir(), 'kap-styles-'))
     let built = ''
 
+    /** The declarations of the copy that goes to paper. */
+    const printedCopy = (): string[] =>
+        (/body\.kap-week-printing \.kap-week-print\{([^}]*)\}/.exec(built)?.[1] ?? '').split(';')
+
     beforeAll(async () => {
         const out = join(dir, 'styles.css')
         // The command of `buildStyles` for a release.
@@ -120,8 +124,14 @@ describe('print rules of the built stylesheet', () => {
 
     // Obsidian: `@media print { body > :not(.print) { display: none !important } }`.
     test('the printed copy is shown against the print rules of Obsidian', () => {
-        const copy = built.match(/body\.kap-week-printing \.kap-week-print\{([^}]*)\}/)
-        expect(copy?.[1]).toContain('display:block!important')
+        expect(printedCopy()).toContain('display:block!important')
+    })
+
+    // `.kap-root` is as high as its pane and cuts the rest: on paper, a page.
+    test('the printed copy grows with a long week, over the next pages', () => {
+        expect(printedCopy()).toEqual(
+            expect.arrayContaining(['height:auto', 'overflow:visible', 'inset:0 0 auto'])
+        )
     })
 
     test('the rest of the app is hidden only while the ideal week prints', () => {

@@ -1503,7 +1503,8 @@ command), or embed it with `mode=ideal-week` (`mode=week` works too).
   The card menu of a block or rail note offers **Set weekly target…** (the target property, in
   minutes or `5h`; empty clears it) and **Remove every block of this note**.
 - **Print.** **Print the ideal week** (command) sends a print-friendly copy of the grid to the
-  system print dialog (A4 landscape, contexts' colors kept).
+  system print dialog (A4 landscape, contexts' colors kept). A long week continues on the next
+  pages, without the day names there.
 - **Targets table.** The toolbar switches the ideal week between its two faces: the
   **Grid** (when the blocks fall) and **Targets** (how much each note gets per week), a table
   that takes the whole pane. Every note of the rail is listed with its weekly **target**
