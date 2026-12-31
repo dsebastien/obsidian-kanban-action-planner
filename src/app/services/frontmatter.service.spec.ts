@@ -13,6 +13,7 @@ import {
     queueFrontmatterWrite,
     replaceInListProperty,
     replaceLeadingListValue,
+    setDateProperty,
     setLaneProperty,
     setProperties,
     setStatusProperty
@@ -50,6 +51,27 @@ const stubApp = (fm: Record<string, unknown>): { app: App; calls: () => number }
     }
     return { app: { fileManager } as App, calls: () => calls }
 }
+
+describe('setDateProperty (issue #133)', () => {
+    const file = Object.assign(new TFile(), { path: 'Notes/Card.md' })
+    const day = new Date(2026, 8, 11)
+
+    it('keeps the time of day under the existing key and returns the text written', async () => {
+        const fm: Record<string, unknown> = { Date_Due: '2026-09-08T14:30:00+02:00', title: 'x' }
+        const { app, calls } = stubApp(fm)
+        const written = await setDateProperty(app, file, 'date_due', day, 'YYYY-MM-DD')
+        expect(written).toBe('2026-09-11T14:30:00+02:00')
+        expect(fm).toEqual({ Date_Due: written, title: 'x' })
+        expect(calls()).toBe(1)
+    })
+
+    it('writes a new date in the given format', async () => {
+        const fm: Record<string, unknown> = {}
+        const { app } = stubApp(fm)
+        expect(await setDateProperty(app, file, 'date_due', day, 'DD/MM/YYYY')).toBe('11/09/2026')
+        expect(fm).toEqual({ date_due: '11/09/2026' })
+    })
+})
 
 describe('setProperties', () => {
     const file = Object.assign(new TFile(), { path: 'Notes/Card.md' })

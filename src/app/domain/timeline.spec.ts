@@ -15,6 +15,7 @@ import {
     pointPct,
     resizeEstimate,
     resizeFromStart,
+    shiftMilestoneEntry,
     totalDays,
     zoomRange
 } from './timeline'
@@ -161,6 +162,30 @@ describe('parseMilestoneEntry / parseMilestones', () => {
         expect(parseMilestones('2026-09-01 Solo')).toHaveLength(1)
         expect(parseMilestones(null)).toEqual([])
         expect(parseMilestones(undefined)).toEqual([])
+    })
+})
+
+describe('shiftMilestoneEntry (issue #133)', () => {
+    it('moves the day and keeps the time and the label', () => {
+        expect(shiftMilestoneEntry('2026-09-08T14:30 Launch day', 3)).toBe(
+            '2026-09-11T14:30 Launch day'
+        )
+        expect(shiftMilestoneEntry('2026-09-08T14:30:00+02:00', -8)).toBe(
+            '2026-08-31T14:30:00+02:00'
+        )
+        expect(shiftMilestoneEntry('[[2026-09-08T14:30]] Launch', 1)).toBe(
+            '2026-09-09T14:30 Launch'
+        )
+    })
+
+    it('writes no time when there was none', () => {
+        expect(shiftMilestoneEntry('2026-12-31 Launch', 1)).toBe('2027-01-01 Launch')
+        expect(shiftMilestoneEntry('9/8/2026', 1)).toBe('2026-09-09')
+    })
+
+    it('returns null for an entry without a date', () => {
+        expect(shiftMilestoneEntry('Launch 2026-09-08', 1)).toBeNull()
+        expect(shiftMilestoneEntry('  ', 1)).toBeNull()
     })
 })
 

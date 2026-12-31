@@ -143,6 +143,7 @@ import {
     findKeyCaseInsensitive,
     getFrontmatterValue,
     removeFromListProperty,
+    setDateProperty,
     setProperty,
     setLaneProperty,
     setStatusProperty
@@ -244,7 +245,6 @@ import { findEmbedHost } from '../../services/embed-host.service'
 import { VIEW_MODE_LABELS, modeEnabled } from '../../domain/embed-params'
 import type { EmbedParams } from '../../domain/embed-params'
 import { CalendarDnd } from '../../ui/calendar/calendar-dnd'
-import { formatDate } from '../../utils/momentjs'
 import { boardStructureWillChange, patchBoard } from '../../ui/board/board-renderer'
 import { LazyImages } from '../../ui/board/lazy-images'
 import {
@@ -6060,9 +6060,9 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
         const date = parseFrontmatterDate(isoDate)
         if (!date) return
         if (!guardWrite(this.guardedTypeFor(card.key), property)) return
-        const formatted = formatDate(date, this.dateFormatFor(card.key, property))
-        await setProperty(this.app, card.file, property, formatted)
-        this.applyCardWrite(card, property, formatted)
+        const format = this.dateFormatFor(card.key, property)
+        const written = await setDateProperty(this.app, card.file, property, date, format)
+        this.applyCardWrite(card, property, written)
     }
 
     /**
