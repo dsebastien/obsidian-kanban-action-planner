@@ -3009,9 +3009,17 @@
     }
 
     @media print {
-        @page {
+        /* Always a NAMED page (#247): a page rule with no name sets the paper of
+           every print and PDF export in the app, also for unrelated notes. */
+        @page kap-week {
             size: A4 landscape;
             margin: 10mm;
+        }
+
+        /* On the body, not on the copy: the copy is absolutely positioned, and
+           such an element does not choose the page it is printed on. */
+        body.kap-week-printing {
+            page: kap-week;
         }
 
         body.kap-week-printing .kap-week-print {
