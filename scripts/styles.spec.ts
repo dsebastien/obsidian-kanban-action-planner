@@ -42,6 +42,18 @@ function weekPages(text: string): { selector: string; body: string }[] {
     }))
 }
 
+/** The at-rules and selectors around the first `needle`, from the outside in. */
+function around(text: string, needle: string): string[] {
+    const open: string[] = []
+    for (const [, prelude = '', brace] of text
+        .slice(0, Math.max(0, text.indexOf(needle)))
+        .matchAll(/([^{};]*)([{};])/g)) {
+        if (brace === '{') open.push(prelude.trim())
+        else if (brace === '}') open.pop()
+    }
+    return open
+}
+
 /** Selector and page name of the `page: <name>` declarations. */
 function pageUses(text: string): { selector: string; page: string }[] {
     return [...text.matchAll(/([^{};]*)\{[^{}]*?(?<![\w-])page:\s*([\w-]+)[^{}]*\}/g)].map(
@@ -116,10 +128,14 @@ describe('print rules of the built stylesheet', () => {
         expect(pageUses(built)).toEqual([{ selector: PRINTING_BODY, page: 'kap-week' }])
     })
 
-    test('the paper of the ideal week is set for print, and only by its own class', () => {
-        expect(built).toContain(
-            '@media print{@page kap-week{size:A4 landscape;margin:10mm}body.kap-week-printing{page:kap-week}'
-        )
+    // In a layer it would lose to an `@page` rule of a theme or a snippet, which
+    // is outside every layer.
+    test('the paper of the ideal week is set for print, outside every layer', () => {
+        expect(weekPages(built)).toEqual([
+            { selector: 'kap-week', body: 'size:A4 landscape;margin:10mm' }
+        ])
+        expect(around(built, '@page kap-week{')).toEqual(['@media print'])
+        expect(around(built, 'page:kap-week')).toEqual(['@media print', PRINTING_BODY])
     })
 
     // Obsidian: `@media print { body > :not(.print) { display: none !important } }`.
@@ -135,8 +151,9 @@ describe('print rules of the built stylesheet', () => {
     })
 
     test('the rest of the app is hidden only while the ideal week prints', () => {
-        expect(built).toContain(
-            '@media print{body.kap-week-printing>:not(.kap-week-print){display:none}}'
-        )
+        const rule = `${PRINTING_BODY}>:not(.kap-week-print){display:none}`
+        expect(built.split(rule)).toHaveLength(2)
+        expect(built.split('>:not(.kap-week-print)')).toHaveLength(2)
+        expect(around(built, rule)).toEqual(['@media print'])
     })
 })
