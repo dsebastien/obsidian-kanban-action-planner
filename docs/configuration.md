@@ -402,6 +402,10 @@ momentjs **date format** (default `YYYY-MM-DD`).
 `2026-09-08T14:30` becomes `2026-09-11T14:30`, on every property type. Seconds and a time zone
 (`Z`, `+02:00`) stay exactly as you wrote them. A date without a time stays without one, on a
 **Date & time** property too. This also goes for a milestone such as `2026-09-08T14:30 Launch`.
+A date in your own date format is written in it again, so a weekday in it stays right:
+`2026-09-08 Tue 14:30` becomes `2026-09-11 Fri 14:30`. Two cases do not keep the time: a date that
+the plugin cannot read (`13/09/2026 14:30`) is replaced by the new date, and on a board whose
+swimlanes group by a date, a card dropped on another lane gets the value of that lane.
 
 The calendar's default **range** (week/month/quarter/year) and the **panel sort** (manual order /
 name / a property) are view options. To narrow the calendar (grid and panel together), use the
