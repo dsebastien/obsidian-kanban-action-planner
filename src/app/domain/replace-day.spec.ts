@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { formatDate } from '../utils/momentjs'
+import { formatDate, readTimeOfDay } from '../utils/momentjs'
 import { addDays } from './calendar'
 import { replaceDay } from './replace-day'
 
@@ -14,7 +14,12 @@ const day = (year: number, month: number, date: number): Date => new Date(year, 
 
 /** Move `current` to `to`, 2026-09-11 when left out (built at call time, in the zone of the moment). */
 const move = (current: unknown, format: string, to: Date = day(2026, 9, 11)): string =>
-    replaceDay(current, to, (date) => formatDate(date, format))
+    replaceDay(
+        current,
+        to,
+        (date) => formatDate(date, format),
+        (text) => readTimeOfDay(text, format)
+    )
 
 /** Run `fn` with the machine in time zone `zone`. */
 const inZone = (zone: string, fn: () => void): void => {
@@ -41,12 +46,14 @@ describe('replaceDay', () => {
             ['2026-09-08T00:00', '2026-09-11T00:00'],
             ['2026-09-08T14', '2026-09-11T14'],
             ['2026-09-08 2:30 PM', '2026-09-11 2:30 PM'],
-            // Free-text formats whose time is not HH:mm.
+            // Other ways to type a time.
             ['2026-09-08 14h30', '2026-09-11 14h30'],
+            ['2026-09-08 14h', '2026-09-11 14h'],
             ['2026-09-08 14.30', '2026-09-11 14.30'],
             ['2026-09-08 1430', '2026-09-11 1430'],
             ['2026-09-08 2 PM', '2026-09-11 2 PM'],
-            ['2026-09-08 at 14:30', '2026-09-11 at 14:30']
+            ['2026-09-08, 2 PM', '2026-09-11, 2 PM'],
+            ['2026-09-08-14:30', '2026-09-11-14:30']
         ]
         for (const [current, expected] of cases) {
             it(`${current} → ${expected}`, () => {
@@ -67,6 +74,47 @@ describe('replaceDay', () => {
         })
     })
 
+    describe('words between the day and the time', () => {
+        it('the format of the property writes them again: no false weekday', () => {
+            const cases: Array<[string, string, string]> = [
+                ['YYYY-MM-DD ddd HH:mm', '2026-09-08 Tue 14:30', '2026-09-11 Fri 14:30'],
+                ['YYYY-MM-DD ddd HH:mm', '2026-09-08 Tue 00:00', '2026-09-11 Fri 00:00'],
+                ['YYYY-MM-DD HH:mm ddd', '2026-09-08 14:30 Tue', '2026-09-11 14:30 Fri'],
+                ['YYYY-MM-DD ddd HH[h]mm', '2026-09-08 Tue 14h30', '2026-09-11 Fri 14h30'],
+                ['YYYY-MM-DD [at] HH:mm', '2026-09-08 at 14:30', '2026-09-11 at 14:30']
+            ]
+            for (const [format, current, expected] of cases) {
+                expect(move(current, format)).toBe(expected)
+            }
+        })
+
+        it('a weekday that was wrong before is dropped too', () => {
+            expect(move('2026-09-08 Wed 14:30', 'YYYY-MM-DD ddd HH:mm')).toBe('2026-09-11 14:30')
+        })
+
+        it('another format drops them and keeps the time as written', () => {
+            for (const format of ALL_FORMATS) {
+                expect(move('2026-09-08 Tue 14:30', format)).toBe('2026-09-11 14:30')
+                expect(move('2026-09-08 W37 2:30 PM', format)).toBe('2026-09-11 2:30 PM')
+                expect(move('2026-09-08 at 14:30:05Z', format)).toBe('2026-09-11 14:30:05Z')
+                expect(move('2026-09-08 à 14h30', format)).toBe('2026-09-11 14h30')
+            }
+        })
+    })
+
+    it('a time that only the format of the property can tell is kept', () => {
+        const cases: Array<[string, string, string]> = [
+            ['YYYY-MM-DD HH', '2026-09-08 14', '2026-09-11 14'],
+            ['YYYY-MM-DD HH-mm', '2026-09-08 14-30', '2026-09-11 14-30'],
+            ['YYYY-MM-DD-HHmmss', '2026-09-08-143005', '2026-09-11-143005']
+        ]
+        for (const [format, current, expected] of cases) {
+            expect(move(current, format)).toBe(expected)
+            // With another format it is no time.
+            expect(move(current, DATE)).toBe('2026-09-11')
+        }
+    })
+
     describe('a date without a time stays without one', () => {
         it('on a date, a datetime and an untyped property', () => {
             expect(move('2026-09-08', DATE)).toBe('2026-09-11')
@@ -78,6 +126,7 @@ describe('replaceDay', () => {
         it('text after the day that is not a time is no time', () => {
             expect(move('2026-09-08 W37', DATE)).toBe('2026-09-11')
             expect(move('2026-09-08 Tue', DATETIME)).toBe('2026-09-11')
+            expect(move('2026-09-08 Tue', 'YYYY-MM-DD ddd')).toBe('2026-09-11 Fri')
             expect(move('2026-09-08 2026-09-10', DATE)).toBe('2026-09-11')
         })
 
@@ -186,10 +235,16 @@ describe('replaceDay', () => {
                 expect(move('2026-10-24T02:30+02:00', DATETIME, autumn)).toBe(
                     '2026-10-25T02:30+02:00'
                 )
+                expect(move('2026-03-28 02:30:05', 'YYYY-MM-DD HH:mm:ss', spring)).toBe(
+                    '2026-03-29 02:30:05'
+                )
                 expect(move('2026-03-28', DATETIME, spring)).toBe('2026-03-29')
                 expect(move('March 28, 2026 14:30', CUSTOM_TIME, spring)).toBe('29/03/2026 14:30')
                 expect(move('October 24, 2026 02:30', CUSTOM_TIME, autumn)).toBe('25/10/2026 02:30')
                 // The format would print 03:30 here.
+                expect(move('2026-03-28 Sat 02:30', 'YYYY-MM-DD ddd HH:mm', spring)).toBe(
+                    '2026-03-29T02:30'
+                )
                 expect(move('March 28, 2026 02:30', CUSTOM_TIME, spring)).toBe('2026-03-29T02:30')
             })
         })
