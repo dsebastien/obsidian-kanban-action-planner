@@ -79,10 +79,16 @@ class TFileMock extends TAbstractFileMock {}
 class TFolderMock extends TAbstractFileMock {}
 
 /** The momentjs tokens the specs write and read dates with; `[text]` is copied as is. */
-const MOMENT_TOKENS = /\[([^\]]*)\]|YYYY|MM|DD|ddd|HH|hh|mm|ss|A/g
+const MOMENT_TOKENS = /\[([^\]]*)\]|YYYY|MM|DD|ddd|HH|hh|mm|ss|SSS|A|Z/g
 
-function formatMomentTokens(date: Date, format: string): string {
+/** `offset`: the minutes east of UTC that `Z` shows. */
+function formatMomentTokens(
+    date: Date,
+    format: string,
+    offset = -date.getTimezoneOffset()
+): string {
     const pad = (n: number, width = 2): string => String(n).padStart(width, '0')
+    const east = Math.abs(offset)
     const tokens: Record<string, string> = {
         YYYY: pad(date.getFullYear(), 4),
         MM: pad(date.getMonth() + 1),
@@ -92,7 +98,9 @@ function formatMomentTokens(date: Date, format: string): string {
         hh: pad(date.getHours() % 12 || 12),
         mm: pad(date.getMinutes()),
         ss: pad(date.getSeconds()),
-        A: date.getHours() < 12 ? 'AM' : 'PM'
+        SSS: pad(date.getMilliseconds(), 3),
+        A: date.getHours() < 12 ? 'AM' : 'PM',
+        Z: `${offset < 0 ? '-' : '+'}${pad(Math.floor(east / 60))}:${pad(east % 60)}`
     }
     return format.replace(
         MOMENT_TOKENS,
@@ -100,7 +108,7 @@ function formatMomentTokens(date: Date, format: string): string {
     )
 }
 
-/** `text` read strictly with `format` (24-hour tokens), or null when it has another shape. */
+/** `text` read strictly in UTC with `format` (24-hour tokens), or null when it has another shape. */
 function parseMomentTokens(text: string, format: string): Date | null {
     const read: Record<string, number> = {}
     let at = 0
@@ -117,16 +125,38 @@ function parseMomentTokens(text: string, format: string): Date | null {
             if (!matches(token[1])) return null
             continue
         }
-        const part = text.slice(at, at + token[0].length)
-        at += token[0].length
+        const { length } = token[0] === 'Z' ? '+00:00' : token[0]
+        const part = text.slice(at, at + length)
+        at += length
         if (token[0] === 'ddd') continue
+        if (token[0] === 'Z') {
+            if (!/^[+-]\d{2}:\d{2}$/.test(part)) return null
+            const minutes = Number(part.slice(1, 3)) * 60 + Number(part.slice(4))
+            read['Z'] = part.startsWith('-') ? -minutes : minutes
+            continue
+        }
         if (!/^\d+$/.test(part)) return null
         read[token[0]] = Number(part)
     }
     if (!matches(format.slice(rest)) || at !== text.length) return null
-    const { YYYY = 0, MM = 1, DD = 1, HH = 0, mm = 0, ss = 0 } = read
-    return new Date(YYYY, MM - 1, DD, HH, mm, ss)
+    const { YYYY = 0, MM = 1, DD = 1, HH = 0, mm = 0, ss = 0, SSS = 0, Z = 0 } = read
+    return new Date(YYYY, MM - 1, DD, HH, mm - Z, ss, SSS)
 }
+
+/** What `moment.utc()` gives: `read` shows the clock at `offset` minutes east of UTC. */
+const momentAt = (read: Date | null, offset: number): object => ({
+    isValid: () => read !== null,
+    format: (format: string) => (read ? formatMomentTokens(read, format, offset) : ''),
+    utcOffset: (minutes: number, keepLocalTime = false) =>
+        momentAt(
+            read && !keepLocalTime ? new Date(read.getTime() + (minutes - offset) * 60000) : read,
+            minutes
+        ),
+    hours: () => read?.getHours(),
+    minutes: () => read?.getMinutes(),
+    seconds: () => read?.getSeconds(),
+    milliseconds: () => read?.getMilliseconds()
+})
 
 // Mock the obsidian module (fire-and-forget, no need to await)
 void bunMock.module('obsidian', () => ({
@@ -276,17 +306,7 @@ void bunMock.module('obsidian', () => ({
                       : ''
         }),
         {
-            utc: (text: string, format: string) => {
-                const read = parseMomentTokens(text, format)
-                return {
-                    isValid: () => read !== null,
-                    format: (other: string) => (read ? formatMomentTokens(read, other) : ''),
-                    hours: () => read?.getHours(),
-                    minutes: () => read?.getMinutes(),
-                    seconds: () => read?.getSeconds(),
-                    milliseconds: () => read?.getMilliseconds()
-                }
-            }
+            utc: (text: string, format: string) => momentAt(parseMomentTokens(text, format), 0)
         }
     )
 }))
