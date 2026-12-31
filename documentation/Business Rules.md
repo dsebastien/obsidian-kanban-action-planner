@@ -1774,12 +1774,16 @@ Markdown)`, `Export ideal week (JSON)`, `Export ideal week (Markdown)`); the for
     offset is recalculated); a date without a time gets none, on a `datetime` too (the format when
     it has no time, else `YYYY-MM-DD`); the same day keeps the value. A value that also names a
     weekday or a week is written again with the property's format when it has that format
-    (`readTimeOfDay`), else the words between day and time go: they would become false. Another
-    readable value with a time goes through the format, or `YYYY-MM-DDTHH:mm` when the format has
-    no time. An empty or unreadable value takes the plain format. The old value is read INSIDE the
-    write (`setDateProperty`), not from the metadata cache, which lags behind a previous write.
-    Stamps (done, reviewed, archive, automations) are no moves, and neither is a drop on another
-    SWIMLANE of a board grouped by a date: the lane is the exact value, so it is written as it is.
+    (`readTimeOfDay`; never when it names an offset, which the format would convert), else the
+    words between day and time go: they would become false. A weekday AFTER the time stays as
+    written there, so it can become false. Another readable value with a time goes through the
+    format, in local time, or `YYYY-MM-DDTHH:mm` (`:ss` when it has seconds) when the format has
+    no time or the clocks skip that time on the new day. A clock in no known form, or one that
+    belongs to another date in the text, is no time. An empty or unreadable value takes the plain
+    format. The old value is read INSIDE the write (`setDateProperty`), not from the metadata
+    cache, which lags behind a previous write. Stamps (done, reviewed, archive, automations) are
+    no moves, and neither is a drop on another SWIMLANE of a board grouped by a date: the lane is
+    the exact value, so it is written as it is, and the time of the card is then that of the lane.
     **One date parser:** every read (calendar, timeline, WBS, agenda, filters, lifecycle) goes
     through `parseFrontmatterDate`, which takes the LITERAL `YYYY-MM-DD` part of an ISO value and
     never converts an offset to local time (`lifecycle.parseDay` delegates to it), so

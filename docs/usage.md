@@ -716,6 +716,9 @@ of the note. Lanes grouped by note type, or by a formula or file property, can't
 dragging: while you drag, those lanes show a "not allowed" cursor and no drop line, and letting
 go there shows a short notice. The card stays where it was.
 
+When the lanes group by a date, the card gets exactly the value of the lane. The time of the card is
+then the time of the lane, and a lane without a time leaves the card without one.
+
 **Mixed boards group by note type automatically.** When a Base's results contain **more than one
 recognized note type** (e.g. an "All actions" view with goals, projects, and tasks) and you
 haven't chosen a grouping, the board auto-groups **by note type**. Each type gets its own lane

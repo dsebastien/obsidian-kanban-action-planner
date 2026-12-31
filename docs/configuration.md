@@ -399,13 +399,25 @@ else from Obsidian's property types. Only a property without a date type uses th
 momentjs **date format** (default `YYYY-MM-DD`).
 
 **A time of day is kept.** When you move a date to another day, only the day changes:
-`2026-09-08T14:30` becomes `2026-09-11T14:30`, on every property type. Seconds and a time zone
-(`Z`, `+02:00`) stay exactly as you wrote them. A date without a time stays without one, on a
-**Date & time** property too. This also goes for a milestone such as `2026-09-08T14:30 Launch`.
+`2026-09-08T14:30` becomes `2026-09-11T14:30`, on every property type. In such a date (`YYYY-MM-DD`
+first), seconds and a time zone (`Z`, `+02:00`) stay exactly as you wrote them. A date without a
+time stays without one, on a **Date & time** property too. This also goes for a milestone such as
+`2026-09-08T14:30 Launch`.
+
 A date in your own date format is written in it again, so a weekday in it stays right:
-`2026-09-08 Tue 14:30` becomes `2026-09-11 Fri 14:30`. Two cases do not keep the time: a date that
-the plugin cannot read (`13/09/2026 14:30`) is replaced by the new date, and on a board whose
-swimlanes group by a date, a card dropped on another lane gets the value of that lane.
+`2026-09-08 Tue 14:30` becomes `2026-09-11 Fri 14:30`. In a format that is not the one of the
+property, a weekday after the time stays as you wrote it, so it can become wrong:
+`2026-09-08 14:30 Tue` becomes `2026-09-11 14:30 Tue`. A date in another form, such as
+`September 8, 2026 14:30:45`, is written in the form of the property and keeps its time, in the time
+zone of your computer. It loses the seconds only when that form has a time without seconds, as on a
+**Date & time** property.
+
+The time is not kept in three cases:
+
+- A date that the plugin cannot read (`13/09/2026 14:30`) is replaced by the new date.
+- A time in an unusual form that is not your date format (`2026-09-08 14-30`) counts as no time.
+- On a board whose swimlanes group by a date, a card dropped on another lane gets exactly the value
+  of that lane. The time of the card is then the time of the lane.
 
 The calendar's default **range** (week/month/quarter/year) and the **panel sort** (manual order /
 name / a property) are view options. To narrow the calendar (grid and panel together), use the
