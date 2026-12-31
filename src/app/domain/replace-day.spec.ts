@@ -97,6 +97,18 @@ describe('replaceDay', () => {
             }
         })
 
+        it('an offset is never converted to the zone of the machine', () => {
+            for (const zone of ['UTC', 'America/New_York', 'Europe/Brussels', 'Asia/Tokyo']) {
+                inZone(zone, () => {
+                    for (const offset of ['+00:00', '+01:00', '+02:00', '-05:00']) {
+                        expect(
+                            move(`2026-09-08 Tue 14:30 ${offset}`, 'YYYY-MM-DD ddd HH:mm Z')
+                        ).toBe(`2026-09-11 14:30 ${offset}`)
+                    }
+                })
+            }
+        })
+
         it('a weekday that was wrong before is dropped too', () => {
             expect(move('2026-09-08 Wed 14:30', 'YYYY-MM-DD ddd HH:mm')).toBe('2026-09-11 14:30')
         })

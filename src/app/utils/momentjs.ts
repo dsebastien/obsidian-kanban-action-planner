@@ -20,11 +20,12 @@ export function formatDate(date: Date, format: string): string {
 
 /**
  * The time of day in `text`, or null unless `format` writes this very text.
- * Read in UTC, where no clock change skips a time; a text with an offset comes
- * out different there, so its time is never converted.
+ * Read in UTC, where no clock change skips a time. The clock is then put an hour
+ * east of UTC: a text that names an offset, `+00:00` and `+01:00` too, comes out
+ * different there, so its offset is never replaced by the one of this machine.
  */
 export function readTimeOfDay(text: string, format: string): TimeOfDay | null {
-    const read = moment.utc(text, format, true)
+    const read = moment.utc(text, format, true).utcOffset(60, true)
     return read.isValid() && read.format(format) === text
         ? [read.hours(), read.minutes(), read.seconds(), read.milliseconds()]
         : null
