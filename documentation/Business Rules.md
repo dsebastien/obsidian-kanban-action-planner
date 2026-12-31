@@ -1206,7 +1206,7 @@ Markdown)`, `Export ideal week (JSON)`, `Export ideal week (Markdown)`); the for
     removes the copy afterwards; nothing is written. The `display` of the copy
     is `!important`, because Obsidian's print rules hide every child of the body but its own
     `.print` element, also with `!important`. The paper (A4 landscape, 10 mm margins) is a
-    NAMED page that the same body class selects (issue #247), outside every layer so that no
+    NAMED page that the same body class selects (issue #247), outside every layer and `!important` so that no
     `@page` rule of a theme or a snippet wins over it: the stylesheet never holds an
     `@page` rule with no name, because it would set the paper of every print and PDF export in
     the app. Dropped on purpose: per-block styling,

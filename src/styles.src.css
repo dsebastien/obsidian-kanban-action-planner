@@ -5162,13 +5162,14 @@
 
 /* Printing (phase E): the paper, and the static copy alone on it. Unlayered on
    purpose: an `@page` rule of a theme or a snippet is unlayered, and would win
-   over a layered one. */
+   over a layered one. `!important`, because a later rule with no name wins over
+   a named page in the Chromium of current Obsidian versions. */
 @media print {
     /* Always a NAMED page (#247): a page rule with no name sets the paper of
        every print and PDF export in the app, also for unrelated notes. */
     @page kap-week {
-        size: A4 landscape;
-        margin: 10mm;
+        size: A4 landscape !important;
+        margin: 10mm !important;
     }
 
     /* On the body, not on the copy: the copy is absolutely positioned, and
