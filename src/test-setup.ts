@@ -78,6 +78,25 @@ class TAbstractFileMock {}
 class TFileMock extends TAbstractFileMock {}
 class TFolderMock extends TAbstractFileMock {}
 
+/** The momentjs tokens the specs write dates with; `[text]` is copied as is. */
+function formatMomentTokens(date: Date, format: string): string {
+    const pad = (n: number, width = 2): string => String(n).padStart(width, '0')
+    const tokens: Record<string, string> = {
+        YYYY: pad(date.getFullYear(), 4),
+        MM: pad(date.getMonth() + 1),
+        DD: pad(date.getDate()),
+        HH: pad(date.getHours()),
+        hh: pad(date.getHours() % 12 || 12),
+        mm: pad(date.getMinutes()),
+        ss: pad(date.getSeconds()),
+        A: date.getHours() < 12 ? 'AM' : 'PM'
+    }
+    return format.replace(
+        /\[([^\]]*)\]|YYYY|MM|DD|HH|hh|mm|ss|A/g,
+        (token, literal?: string) => literal ?? tokens[token] ?? token
+    )
+}
+
 // Mock the obsidian module (fire-and-forget, no need to await)
 void bunMock.module('obsidian', () => ({
     Notice: class Notice {
@@ -217,6 +236,11 @@ void bunMock.module('obsidian', () => ({
     }),
     moment: (input?: unknown) => ({
         isValid: () => input !== undefined && input !== null && input !== '',
-        format: () => (typeof input === 'string' ? input : '')
+        format: (format = '') =>
+            input instanceof Date
+                ? formatMomentTokens(input, format)
+                : typeof input === 'string'
+                  ? input
+                  : ''
     })
 }))
