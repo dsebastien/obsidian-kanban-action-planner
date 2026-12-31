@@ -65,6 +65,13 @@ describe('setDateProperty (issue #133)', () => {
         expect(calls()).toBe(1)
     })
 
+    it('reads the time with the given format, which writes the weekday again', async () => {
+        const fm: Record<string, unknown> = { date_due: '2026-09-08 Tue 14:30' }
+        const { app } = stubApp(fm)
+        await setDateProperty(app, file, 'date_due', day, 'YYYY-MM-DD ddd HH:mm')
+        expect(fm).toEqual({ date_due: '2026-09-11 Fri 14:30' })
+    })
+
     it('writes a new date in the given format', async () => {
         const fm: Record<string, unknown> = {}
         const { app } = stubApp(fm)

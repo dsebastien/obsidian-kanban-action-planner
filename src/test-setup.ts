@@ -78,13 +78,16 @@ class TAbstractFileMock {}
 class TFileMock extends TAbstractFileMock {}
 class TFolderMock extends TAbstractFileMock {}
 
-/** The momentjs tokens the specs write dates with; `[text]` is copied as is. */
+/** The momentjs tokens the specs write and read dates with; `[text]` is copied as is. */
+const MOMENT_TOKENS = /\[([^\]]*)\]|YYYY|MM|DD|ddd|HH|hh|mm|ss|A/g
+
 function formatMomentTokens(date: Date, format: string): string {
     const pad = (n: number, width = 2): string => String(n).padStart(width, '0')
     const tokens: Record<string, string> = {
         YYYY: pad(date.getFullYear(), 4),
         MM: pad(date.getMonth() + 1),
         DD: pad(date.getDate()),
+        ddd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getDay()] ?? '',
         HH: pad(date.getHours()),
         hh: pad(date.getHours() % 12 || 12),
         mm: pad(date.getMinutes()),
@@ -92,9 +95,37 @@ function formatMomentTokens(date: Date, format: string): string {
         A: date.getHours() < 12 ? 'AM' : 'PM'
     }
     return format.replace(
-        /\[([^\]]*)\]|YYYY|MM|DD|HH|hh|mm|ss|A/g,
+        MOMENT_TOKENS,
         (token, literal?: string) => literal ?? tokens[token] ?? token
     )
+}
+
+/** `text` read strictly with `format` (24-hour tokens), or null when it has another shape. */
+function parseMomentTokens(text: string, format: string): Date | null {
+    const read: Record<string, number> = {}
+    let at = 0
+    let rest = 0
+    const matches = (literal: string): boolean => {
+        const same = text.startsWith(literal, at)
+        at += literal.length
+        return same
+    }
+    for (const token of format.matchAll(MOMENT_TOKENS)) {
+        if (!matches(format.slice(rest, token.index))) return null
+        rest = token.index + token[0].length
+        if (token[1] !== undefined) {
+            if (!matches(token[1])) return null
+            continue
+        }
+        const part = text.slice(at, at + token[0].length)
+        at += token[0].length
+        if (token[0] === 'ddd') continue
+        if (!/^\d+$/.test(part)) return null
+        read[token[0]] = Number(part)
+    }
+    if (!matches(format.slice(rest)) || at !== text.length) return null
+    const { YYYY = 0, MM = 1, DD = 1, HH = 0, mm = 0, ss = 0 } = read
+    return new Date(YYYY, MM - 1, DD, HH, mm, ss)
 }
 
 // Mock the obsidian module (fire-and-forget, no need to await)
@@ -234,13 +265,28 @@ void bunMock.module('obsidian', () => ({
         to: 0,
         contentStart: 0
     }),
-    moment: (input?: unknown) => ({
-        isValid: () => input !== undefined && input !== null && input !== '',
-        format: (format = '') =>
-            input instanceof Date
-                ? formatMomentTokens(input, format)
-                : typeof input === 'string'
-                  ? input
-                  : ''
-    })
+    moment: Object.assign(
+        (input?: unknown) => ({
+            isValid: () => input !== undefined && input !== null && input !== '',
+            format: (format = '') =>
+                input instanceof Date
+                    ? formatMomentTokens(input, format)
+                    : typeof input === 'string'
+                      ? input
+                      : ''
+        }),
+        {
+            utc: (text: string, format: string) => {
+                const read = parseMomentTokens(text, format)
+                return {
+                    isValid: () => read !== null,
+                    format: (other: string) => (read ? formatMomentTokens(read, other) : ''),
+                    hours: () => read?.getHours(),
+                    minutes: () => read?.getMinutes(),
+                    seconds: () => read?.getSeconds(),
+                    milliseconds: () => read?.getMilliseconds()
+                }
+            }
+        }
+    )
 }))

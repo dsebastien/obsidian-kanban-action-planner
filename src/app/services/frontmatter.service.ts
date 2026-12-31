@@ -1,7 +1,7 @@
 import type { App, TFile } from 'obsidian'
 import { replaceDay } from '../domain/replace-day'
 import { normalizeStatusValue } from '../domain/status'
-import { formatDate } from '../utils/momentjs'
+import { formatDate, readTimeOfDay } from '../utils/momentjs'
 
 /**
  * Frontmatter read/write.
@@ -124,8 +124,11 @@ export function writeFrontmatterDay(
     day: Date,
     dateFormat: string
 ): string {
-    const value = replaceDay(readFrontmatterKey(fm, name), day, (date) =>
-        formatDate(date, dateFormat)
+    const value = replaceDay(
+        readFrontmatterKey(fm, name),
+        day,
+        (date) => formatDate(date, dateFormat),
+        (text) => readTimeOfDay(text, dateFormat)
     )
     writeFrontmatterKey(fm, name, value)
     return value
