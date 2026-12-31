@@ -43,9 +43,11 @@ function timeOfDay(current: unknown): TimeOfDay | null {
         : null
 }
 
-/** `HH:mm`. */
-const clock = ([hours, minutes]: TimeOfDay): string =>
-    `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+/** `HH:mm`, or `HH:mm:ss` when there are seconds to keep. */
+const clock = ([hours, minutes, seconds]: TimeOfDay): string =>
+    (seconds === 0 ? [hours, minutes] : [hours, minutes, seconds])
+        .map((part) => String(part).padStart(2, '0'))
+        .join(':')
 
 /**
  * The text to store when the date `current` moves to `day` (a local midnight).
