@@ -1125,7 +1125,9 @@ schedule it, or drag one out to the panel to clear its date.
 
 - **Drag a chip on the calendar onto another day** to move _its own_ date. A blue chip
   reschedules, an orange chip moves the deadline, a split chip moves both together (written in
-  your configured date format, `YYYY-MM-DD` by default).
+  your configured date format, `YYYY-MM-DD` by default). A time of day stays: `2026-09-08T14:30`
+  dropped on the 11th becomes `2026-09-11T14:30`. The same goes for the right-click menu, the
+  timeline and the WBS.
 - **Drag a card from the panel onto a day** to set the date for the active backlog tab
   (Unplanned → scheduled date, No deadline → deadline).
 - **Drag a chip back onto the panel** to clear the date it represents.
@@ -1259,7 +1261,7 @@ its unplanned cards); the choice is remembered per view.
 small dialog opens with the date pre-filled (still editable) and an optional label. **Add
 milestone** appends a `<date> <label>` entry to the configured milestones list property and the
 diamond appears at once. **Drag a diamond** left or right to move the milestone to another
-day (whole-day snapping, with the guide line and date label; the label is kept).
+day (whole-day snapping, with the guide line and date label; the label and a time of day are kept).
 **Right-click a diamond** to remove that milestone.
 
 **Milestones.** A configurable **list property** (default `milestones`) turns entries like:

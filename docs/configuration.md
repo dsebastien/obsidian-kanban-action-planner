@@ -396,9 +396,15 @@ Dates are parsed leniently (a `YYYY-MM-DD` or full date string, or a real date v
 written in the form the property's **type** asks for: a **Date** property gets `YYYY-MM-DD`, a
 **Date & time** property gets `YYYY-MM-DDTHH:mm`. The type comes from the Starter Kit note type,
 else from Obsidian's property types. Only a property without a date type uses the note type's
-momentjs **date format** (default `YYYY-MM-DD`). The calendar's
-default **range** (week/month/quarter/year) and the **panel sort** (manual order / name /
-a property) are view options. To narrow the calendar (grid and panel together), use the
+momentjs **date format** (default `YYYY-MM-DD`).
+
+**A time of day is kept.** When you move a date to another day, only the day changes:
+`2026-09-08T14:30` becomes `2026-09-11T14:30`, on every property type. Seconds and a time zone
+(`Z`, `+02:00`) stay exactly as you wrote them. A date without a time stays without one, on a
+**Date & time** property too. This also goes for a milestone such as `2026-09-08T14:30 Launch`.
+
+The calendar's default **range** (week/month/quarter/year) and the **panel sort** (manual order /
+name / a property) are view options. To narrow the calendar (grid and panel together), use the
 toolbar **filter box**; see the usage guide's "Filtering" section.
 
 **First day of the week** in the plugin settings sets the day the calendar grid starts on
