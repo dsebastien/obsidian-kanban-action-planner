@@ -405,7 +405,7 @@ reusing the calendar's shared `kap-scheduling-panel` shell (plus a `kap-tl-panel
 narrow-pane auto-collapse (manual choice wins). State and frontmatter writes in
 `views/kanban/timeline-controller.ts` (mirrors `CalendarController`): it resolves the
 start/estimate/milestone properties, commits a left-edge resize as start + estimate in **one**
-frontmatter transaction via the new `setProperties(app, file, record)` helper in
+frontmatter transaction via `updateFrontmatter(app, file, fn)` in
 `frontmatter.service.ts` (single `processFrontMatter` call), writes only the estimate on a
 right-edge resize and only the start on move/drop, and deletes only the start (never estimate
 or milestones) on unschedule. Collapse state — unplanned type/status groups and timeline type

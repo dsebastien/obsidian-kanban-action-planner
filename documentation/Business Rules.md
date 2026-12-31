@@ -560,7 +560,7 @@ When a new business rule is mentioned:
     editing:** double-click a row's track → modal (pre-filled editable date + optional label) →
     appends `"<date> [label]"` to the milestone list property (`appendToListProperty`, dedup,
     scalar promoted to list); dragging a diamond shifts its date by the snapped whole-day delta — the entry is rewritten
-    IN PLACE via `replaceInListProperty` (position + label kept; unparseable raw = no-op);
+    IN PLACE via `replaceInListProperty` (position, time of day + label kept; unparseable raw = no-op);
     right-click a diamond removes its entry (keyed by the raw list
     entry; an emptied list stays `[]`, rule 80). **Drag a square/rectangle horizontally** to
     shift it by the snapped whole-day delta — the commit writes **only the start date** (the
@@ -571,7 +571,7 @@ When a new business rule is mentioned:
     **Resize:** left handle changes the **start** while the derived end stays **anchored** —
     `resizeFromStart` clamps the **shared** delta once (`min(dayDelta, estimate − 1)`) and
     derives start-delta + estimate from it, committed as start + estimate in **one** frontmatter
-    transaction (`setProperties`); right handle writes **only the estimate**
+    transaction (`updateFrontmatter`); right handle writes **only the estimate**
     (`resizeEstimate` = `max(1, estimate + dayDelta)`, never < 1 day); handles are not rendered
     on a clipped side or on bars rendered narrower than 24px — those use the context menu;
     squares get no handles. **Unschedule:** dragging a square/rectangle onto the Unplanned panel,
@@ -1768,6 +1768,12 @@ Markdown)`, `Export ideal week (JSON)`, `Export ideal week (Markdown)`); the for
     property (Starter Kit declaration, else Obsidian's `metadataTypeManager` widget) gets
     `YYYY-MM-DD`, a `datetime` gets `YYYY-MM-DDTHH:mm`; only an untyped property uses the free-text
     format (card's own type, else the board's type, else `defaultDateFormat`).
+    **A date that moves keeps its time of day (issue #133); this wins over the format.** Every date
+    CHANGE goes through `replaceDay`: an ISO value with a time only gets another `YYYY-MM-DD`, the
+    rest stays letter for letter (no offset is recalculated); a date without a time gets none, on a
+    `datetime` too; the same day keeps the value. Only an empty or unreadable value takes the plain
+    format. The old value is read INSIDE the write (`setDateProperty`), not from the metadata cache,
+    which lags behind a previous write. Stamps (done, reviewed, archive, automations) are no changes.
     **One date parser:** every read (calendar, timeline, WBS, agenda, filters, lifecycle) goes
     through `parseFrontmatterDate`, which takes the LITERAL `YYYY-MM-DD` part of an ISO value and
     never converts an offset to local time (`lifecycle.parseDay` delegates to it), so
