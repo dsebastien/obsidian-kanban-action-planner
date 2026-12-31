@@ -1044,7 +1044,14 @@ export class WeekController {
         }
         win.addEventListener('afterprint', done)
         win.setTimeout(() => {
-            win.print()
+            try {
+                win.print()
+            } catch (error) {
+                // No afterprint comes then, and with the class left behind every
+                // later PDF export would be an empty page.
+                done()
+                throw error
+            }
             // Some platforms never fire afterprint: clean up on a timer too.
             win.setTimeout(done, 60_000)
         }, 50)
