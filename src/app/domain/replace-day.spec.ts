@@ -51,6 +51,10 @@ describe('replaceDay', () => {
             ['2026-09-08 14h', '2026-09-11 14h'],
             ['2026-09-08 14.30', '2026-09-11 14.30'],
             ['2026-09-08 1430', '2026-09-11 1430'],
+            ['2026-09-08 143005', '2026-09-11 143005'],
+            // What `{{datetime}}` of an automation rule writes.
+            ['2026-09-08-143005', '2026-09-11-143005'],
+            [' 2026-09-08T14:30 ', '2026-09-11T14:30'],
             ['2026-09-08 2 PM', '2026-09-11 2 PM'],
             ['2026-09-08, 2 PM', '2026-09-11, 2 PM'],
             ['2026-09-08-14:30', '2026-09-11-14:30']
@@ -98,6 +102,8 @@ describe('replaceDay', () => {
                 expect(move('2026-09-08 W37 2:30 PM', format)).toBe('2026-09-11 2:30 PM')
                 expect(move('2026-09-08 at 14:30:05Z', format)).toBe('2026-09-11 14:30:05Z')
                 expect(move('2026-09-08 à 14h30', format)).toBe('2026-09-11 14h30')
+                expect(move('2026-09-08 at 2 PM', format)).toBe('2026-09-11 2 PM')
+                expect(move('2026-09-08 Tue\n14:30', format)).toBe('2026-09-11 14:30')
             }
         })
     })
@@ -105,8 +111,7 @@ describe('replaceDay', () => {
     it('a time that only the format of the property can tell is kept', () => {
         const cases: Array<[string, string, string]> = [
             ['YYYY-MM-DD HH', '2026-09-08 14', '2026-09-11 14'],
-            ['YYYY-MM-DD HH-mm', '2026-09-08 14-30', '2026-09-11 14-30'],
-            ['YYYY-MM-DD-HHmmss', '2026-09-08-143005', '2026-09-11-143005']
+            ['YYYY-MM-DD HH-mm', '2026-09-08 14-30', '2026-09-11 14-30']
         ]
         for (const [format, current, expected] of cases) {
             expect(move(current, format)).toBe(expected)
@@ -128,6 +133,24 @@ describe('replaceDay', () => {
             expect(move('2026-09-08 Tue', DATETIME)).toBe('2026-09-11')
             expect(move('2026-09-08 Tue', 'YYYY-MM-DD ddd')).toBe('2026-09-11 Fri')
             expect(move('2026-09-08 2026-09-10', DATE)).toBe('2026-09-11')
+        })
+
+        it('a clock that nobody can read is no time, and never NaN', () => {
+            for (const current of ['2026-09-08:14', '2026-09-08:14 call']) {
+                expect(move(current, DATE)).toBe('2026-09-11')
+                expect(move(current, DATETIME)).toBe('2026-09-11')
+            }
+        })
+
+        it('the time of another date in the text is not the time of this one', () => {
+            for (const current of [
+                '2026-09-08/2026-09-10T16:00',
+                '2026-09-08 - 2026-09-10 16:00',
+                '2026-09-08 (was 2026-09-01 14:30)'
+            ]) {
+                expect(move(current, DATE)).toBe('2026-09-11')
+                expect(move(current, DATETIME)).toBe('2026-09-11')
+            }
         })
 
         it('a date in words has none either', () => {
@@ -182,6 +205,12 @@ describe('replaceDay', () => {
             expect(move(at, DATETIME)).toBe('2026-09-11T14:30')
             expect(move(at, DATE)).toBe('2026-09-11T14:30')
             expect(move(at, CUSTOM_TIME)).toBe('11/09/2026 14:30')
+        })
+
+        it('seconds stay when the format has a place for them', () => {
+            const format = 'DD/MM/YYYY HH:mm:ss'
+            expect(move('September 8, 2026 14:30:45', format)).toBe('11/09/2026 14:30:45')
+            expect(move(new Date(2026, 8, 8, 14, 30, 45), format)).toBe('11/09/2026 14:30:45')
         })
 
         it('a Date object at midnight is a date without a time', () => {

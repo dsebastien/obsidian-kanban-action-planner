@@ -2768,8 +2768,9 @@ export class KanbanActionPlannerView extends BasesView implements HoverParent {
     /**
      * The momentjs format a date is written into `property` on the note at
      * `path` with (issue #232): ISO from the property's type (the Starter Kit
-     * declaration, else Obsidian's property type), so a `date` never gets a
-     * time and a `datetime` always does; an untyped property uses the
+     * declaration, else Obsidian's property type), so a FIRST date never
+     * gets a time in a `date` and always does in a `datetime` (a date that
+     * moves keeps what it had, issue #133); an untyped property uses the
      * card's own type's format, else the board's, else the global one.
      */
     private dateFormatFor(path: string, property: string): string {
