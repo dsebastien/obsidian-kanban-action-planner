@@ -3023,7 +3023,8 @@
         }
 
         body.kap-week-printing .kap-week-print {
-            display: block;
+            /* stylelint-disable-next-line declaration-no-important -- reason: on paper Obsidian hides every child of the body but its own `.print` element with `!important`, so the page came out empty. */
+            display: block !important;
             position: absolute;
             inset: 0;
             background: #fff;

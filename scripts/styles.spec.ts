@@ -118,6 +118,12 @@ describe('print rules of the built stylesheet', () => {
         )
     })
 
+    // Obsidian: `@media print { body > :not(.print) { display: none !important } }`.
+    test('the printed copy is shown against the print rules of Obsidian', () => {
+        const copy = built.match(/body\.kap-week-printing \.kap-week-print\{([^}]*)\}/)
+        expect(copy?.[1]).toContain('display:block!important')
+    })
+
     test('the rest of the app is hidden only while the ideal week prints', () => {
         expect(built).toContain(
             '@media print{body.kap-week-printing>:not(.kap-week-print){display:none}}'
