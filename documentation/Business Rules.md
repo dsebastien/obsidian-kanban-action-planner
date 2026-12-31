@@ -1203,7 +1203,10 @@ Markdown)`, `Export ideal week (JSON)`, `Export ideal week (Markdown)`); the for
     weekly target…" (issue #186) writes the type's target property only, optimistically.
     Printing renders a static copy of the grid (head + pieces, no handles, no rail) into a
     print-only container isolated by `body.kap-week-printing`, calls the window's print, and
-    removes the copy afterwards; nothing is written. Dropped on purpose: per-block styling,
+    removes the copy afterwards; nothing is written. The paper (A4 landscape, 10 mm margins) is a
+    NAMED page that the same body class selects (issue #247): the stylesheet never holds an
+    `@page` rule with no name, because it would set the paper of every print and PDF export in
+    the app. Dropped on purpose: per-block styling,
     style clipboard, quick templates, text editing, lunch band, corner handles (#184).
 
 53. **Ideal week targets table (issue #172, phase G; decided 2026-09-09).** The ideal week has two
