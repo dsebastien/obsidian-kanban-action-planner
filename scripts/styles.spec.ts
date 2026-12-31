@@ -77,7 +77,10 @@ describe('print page rules', () => {
 
     test('the ideal week prints on A4 landscape with 10 mm margins', () => {
         expect(weekPages(css)).toEqual([
-            { selector: 'kap-week', body: 'size: A4 landscape !important; margin: 10mm !important;' }
+            {
+                selector: 'kap-week',
+                body: 'size: A4 landscape !important; margin: 10mm !important;'
+            }
         ])
     })
 
